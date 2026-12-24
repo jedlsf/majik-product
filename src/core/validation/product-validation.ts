@@ -9,7 +9,8 @@ import { isNonNegativeSafeInteger, isPositiveSafeInteger } from "../utils/quanti
 import {
   MajikSKUValidationResult
 } from "@thezelijah/majik-sku/majik-sku";
-import { assertSafeDataGraph, isPlainRecord } from "@thezelijah/majik-sku";
+import { isPlainRecord } from "@thezelijah/majik-sku";
+import { assertSafeProductDataGraph } from "../utils/clone-product-data.js";
 
 /** Stable machine-readable validation codes owned by MajikProduct. */
 export const MAJIK_PRODUCT_VALIDATION_CODES = Object.freeze({
@@ -94,7 +95,6 @@ function isJsonAttributeValue(value: unknown): boolean {
 function moneyCurrency(value: unknown): string | undefined {
   if (!(value instanceof MajikMoney)) return undefined;
   try {
-    assertSafeDataGraph(value, "MajikMoney value");
     const currencyDescriptor = Object.getOwnPropertyDescriptor(value, "currency");
     const amountDescriptor = Object.getOwnPropertyDescriptor(value, "amount");
     if (currencyDescriptor === undefined || !("value" in currencyDescriptor)) return undefined;
@@ -311,7 +311,7 @@ function validatePlanning(planningValue: unknown, currency: string | undefined, 
       }
       const month = readOwnValue(entry, "month");
       const units = readOwnValue(entry, "expectedUnits");
-      if (!isValidProductMonth(month)) {
+      if (typeof month !== "string" || !isValidProductMonth(month)) {
         addIssue(issues, { code: MAJIK_PRODUCT_VALIDATION_CODES.salesForecastInvalid, field: field + ".month", message: "must be a canonical YYYY-MM month." });
       } else if (seen.has(month)) {
         addIssue(issues, { code: MAJIK_PRODUCT_VALIDATION_CODES.salesForecastDuplicate, field: field + ".month", message: "must be unique within sales forecasts." });
@@ -367,7 +367,7 @@ export function validateProduct(
 
   let metadataGraphSafe = true;
   try {
-    assertSafeDataGraph(metadataValue, "product metadata");
+    assertSafeProductDataGraph(metadataValue, "product metadata");
   } catch (error) {
     metadataGraphSafe = false;
     addIssue(issues, {
