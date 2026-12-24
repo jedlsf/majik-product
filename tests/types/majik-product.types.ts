@@ -39,7 +39,7 @@ const typedProduct = createMajikProduct({
 const expectedCustomType: "seminar" = typedProduct.type;
 const expectedCustomAttribute: number = typedProduct.metadata.attributes.seats;
 const asSKU: MajikSKU<ProductMetadata<"seminar", typeof typedProduct.metadata.attributes>, ProductSettings, ProductId> = typedProduct;
-const explicitProduct: MajikProduct<"seminar", ProductId> = typedProduct;
+const explicitProduct: MajikProduct<"seminar", ProductId, typeof typedProduct.metadata.attributes, InventoryCapability> = typedProduct;
 const acceptedAttributes: ProductAttributes = {
   nested: [null, true, 10, "value", { enabled: false }]
 };
