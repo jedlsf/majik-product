@@ -2,19 +2,23 @@
 
 Welcome to the documentation for @thezelijah/majik-product.
 
-> **V2 rewrite status:** This documentation describes the approved V2 architecture. The V2 implementation is not yet available in the current published 1.x package. Examples and proposed APIs become usable as their implementation phases land.
+## Current implementation status
+
+Phase 0 (package and architecture foundation) is merged. Phase 1 (product contracts, MajikSKU subclass, factory, capability registry, and product validation) is implemented in the current pull request and awaits review/verification. The remaining product operations and the versioned product JSON protocol are deferred to later roadmap phases.
+
+The legacy MajikProduct 1.x API and serialized shape are unsupported. Documentation must not imply compatibility with them.
 
 ## Start here
 
 | Document | Purpose |
 | --- | --- |
-| [Package README](../README.md) | Overview, installation target, key concepts, and quick-start examples |
+| [Package README](../README.md) | Overview, currently implemented Phase 1 usage, and product concepts |
 | [Masterplan](../MASTERPLAN.md) | Product vision, scope, domain boundaries, and acceptance criteria |
 | [Roadmap](../ROADMAP.md) | Phased implementation and release milestones |
 | [Implementation checklist](../CHECKLIST.md) | Task-level completion and verification checklist |
 | [Architecture](./ARCHITECTURE.md) | Source layout, ownership, data model, and dependency boundaries |
-| [API reference](./API_REFERENCE.md) | Planned public classes, types, methods, and package entry points |
-| [Protocol V1](./PROTOCOL.md) | Serialized product envelope, versioning, money representation, and parser rules |
+| [API reference](./API_REFERENCE.md) | Implemented public classes, contracts, methods, and package entry points |
+| [Protocol V1](./PROTOCOL.md) | Target serialized product envelope, versioning, money representation, and parser rules |
 
 ## Design and implementation records
 
@@ -28,4 +32,4 @@ Welcome to the documentation for @thezelijah/majik-product.
 
 ## Documentation rules
 
-Documentation must describe the implemented package, not aspirations. Until the V2 implementation is merged, clearly label proposed APIs and examples as planned. Once implementation lands, update examples, signatures, package paths, and test commands against actual source and built package.
+Describe the current exported implementation and distinguish it from planned work. When a phase is merged, synchronize public examples and API signatures to source and tests. Do not describe a planned parser, calculation, inventory transition, or finance operation as available before its implementation phase.
