@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { MajikSKU } from "@thezelijah/majik-sku/majik-sku";
 import { MajikMoney } from "@thezelijah/majik-money";
 import {
+  assertProductMonth,
   createMajikProduct,
   createProduct,
   ProductStatus,
@@ -113,6 +114,79 @@ describe("MajikProduct Phase 1 foundation", () => {
       capacityLitres: 30
     });
     expect(product.metadata.inventory).toBe(previousInventory);
+  });
+
+  it("rejects invalid tracked-inventory replacement without mutating current state", () => {
+    const product = createProductFixture();
+    const previousInventory = product.metadata.inventory;
+
+    expect(() => product.setInventory({
+      tracking: "tracked",
+      onHand: 1,
+      reserved: 2,
+      allowBackorder: false
+    })).toThrow();
+
+    expect(product.metadata.inventory).toBe(previousInventory);
+  });
+
+  it("rejects duplicate costing component identifiers", () => {
+    const product = createProductFixture();
+    const previousCosting = product.metadata.costing;
+    const component = {
+      id: "materials",
+      name: "Materials",
+      unitCost: MajikMoney.fromMajor(100, "PHP"),
+      quantity: 1
+    };
+
+    expect(() => product.setCosting({
+      components: [component, { ...component, name: "Duplicate materials" }]
+    })).toThrow();
+    expect(product.metadata.costing).toBe(previousCosting);
+  });
+
+  it("rejects unsorted quantity-price thresholds", () => {
+    const product = createProductFixture();
+
+    expect(() => product.setPricing({
+      basePrice: MajikMoney.fromMajor(2500, "PHP"),
+      tiers: [
+        { minimumQuantity: 10, unitPrice: MajikMoney.fromMajor(2200, "PHP") },
+        { minimumQuantity: 5, unitPrice: MajikMoney.fromMajor(2300, "PHP") }
+      ]
+    })).toThrow();
+  });
+
+  it("keeps sales forecasts and supply plans separate and rejects duplicate months", () => {
+    const product = createProductFixture();
+    const month = assertProductMonth("2027-01");
+
+    expect(() => product.setPlanning({
+      salesForecasts: [
+        { month, expectedUnits: 10 },
+        { month, expectedUnits: 20 }
+      ],
+      supplyPlans: [{ month, plannedUnits: 30 }]
+    })).toThrow();
+    expect(product.metadata.planning.salesForecasts).toEqual([]);
+    expect(product.metadata.planning.supplyPlans).toEqual([]);
+  });
+
+  it("clears family grouping without changing the independently sellable product ID", () => {
+    const product = createMajikProduct({
+      id: "product-family-member",
+      name: "Family Member",
+      category: "Examples",
+      type: ProductType.OTHER,
+      familyId: "related-products",
+      price: MajikMoney.fromMajor(10, "PHP")
+    });
+
+    product.setFamilyId();
+
+    expect(product.familyId).toBeUndefined();
+    expect(product.id).toBe("product-family-member");
   });
 
   it("creates a product through the concise factory alias", () => {
