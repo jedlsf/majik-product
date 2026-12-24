@@ -19,7 +19,7 @@ import type { ProductAttributes } from "../types/product-attributes.js";
 import type { ProductId } from "../types/product-id.js";
 import { MajikProduct } from "../majik-product.js";
 
-function readCapabilitiess<TCapability extends MajikSKUCapability>(
+function readCapabilities<TCapability extends MajikSKUCapability>(
   value: unknown
 ): readonly TCapability[] | undefined {
   if (value === undefined) return undefined;
