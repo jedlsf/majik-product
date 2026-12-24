@@ -5,8 +5,3 @@ export {
   ProductType,
   ProductVisibility
 } from "./product.js";
-export type {
-  ProductStatus,
-  ProductType,
-  ProductVisibility
-} from "./product.js";
