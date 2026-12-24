@@ -1,4 +1,5 @@
 import { MajikMoney } from "@thezelijah/majik-money";
+import { cloneProductData } from "../utils/clone-product-data.js";
 import {
   assertSafeDataGraph,
   isPlainRecord
@@ -18,41 +19,7 @@ import type { ProductAttributes } from "../types/product-attributes.js";
 import type { ProductId } from "../types/product-id.js";
 import { MajikProduct } from "../majik-product.js";
 
-function cloneProductData<TValue>(value: TValue): TValue {
-  if (value === null || typeof value !== "object") return value;
-  if (value instanceof MajikMoney) return value;
-  if (Array.isArray(value)) {
-    const output: unknown[] = [];
-    for (let index = 0; index < value.length; index += 1) {
-      const descriptor = Object.getOwnPropertyDescriptor(value, String(index));
-      if (descriptor === undefined || !("value" in descriptor)) {
-        throw new TypeError("Product factory arrays must contain only own data entries.");
-      }
-      output.push(cloneProductData(descriptor.value));
-    }
-    return output as TValue;
-  }
-  if (!isPlainRecord(value)) {
-    throw new TypeError("Product factory data must contain only plain objects, arrays, primitives, or MajikMoney values.");
-  }
-
-  const output: Record<string, unknown> = {};
-  for (const key of Reflect.ownKeys(value)) {
-    if (typeof key !== "string") throw new TypeError("Product factory data cannot contain symbol keys.");
-    const descriptor = Object.getOwnPropertyDescriptor(value, key);
-    if (descriptor === undefined || !descriptor.enumerable) continue;
-    if (!("value" in descriptor)) throw new TypeError("Product factory data properties must not be accessors.");
-    Object.defineProperty(output, key, {
-      value: cloneProductData(descriptor.value),
-      enumerable: true,
-      configurable: true,
-      writable: true
-    });
-  }
-  return output as TValue;
-}
-
-function readCapabilities<TCapability extends MajikSKUCapability>(
+function readCapabilitiess<TCapability extends MajikSKUCapability>(
   value: unknown
 ): readonly TCapability[] | undefined {
   if (value === undefined) return undefined;
