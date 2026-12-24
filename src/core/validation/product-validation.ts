@@ -343,9 +343,11 @@ export function validateProduct(
     return new MajikSKUValidationResult(issues);
   }
 
+  let metadataGraphSafe = true;
   try {
     assertSafeDataGraph(metadataValue, "product metadata");
   } catch (error) {
+    metadataGraphSafe = false;
     addIssue(issues, {
       code: MAJIK_PRODUCT_VALIDATION_CODES.attributesInvalid,
       field: "metadata",
@@ -371,6 +373,8 @@ export function validateProduct(
       });
     }
   }
+
+  if (!metadataGraphSafe) return new MajikSKUValidationResult(issues);
 
   const pricing = readOwnValue(metadataValue, "pricing");
   if (!isRecord(pricing)) {
