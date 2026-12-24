@@ -1,161 +1,93 @@
 # MajikProduct
 
-**A strongly typed product-domain library for pricing, costing, inventory, planning, and financial modelling.**
+**A strongly typed product-domain model built directly on MajikSKU and MajikMoney.**
 
-MajikProduct builds on [MajikSKU](https://github.com/jedlsf/majik-sku), extending its shared SKU foundation into a practical model for independently sellable products and offers. It is designed for ecommerce, retail, digital products, services, ticket tiers, and product-level financial projections.
+MajikProduct models one independently sellable product or offer per record. It provides a product-specific layer for ecommerce, retail, digital goods, services, ticket tiers, subscriptions, and other offerings.
 
-> **V2 rewrite in progress:** This README describes the approved V2 architecture and target API. The V2 implementation is not yet available in the current published 1.x package. The current source and package API will be replaced; backwards compatibility with the legacy implementation is intentionally not a goal.
+## Rewrite status
 
-## What MajikProduct is for
+The legacy 1.x implementation is unsupported and has been removed. The V2 rewrite is being delivered in roadmap phases with no backwards-compatibility layer.
 
-- Model one independently sellable product or offering per record.
-- Use a shared family identifier to group related sizes, colours, editions, or ticket tiers.
-- Configure base prices and quantity-based price tiers.
-- Model cost components and derive unit cost, profit, markup, and margin.
-- Track on-hand stock, reservations, availability, and explicitly permitted backorders.
-- Keep expected sales, planned supply, and actual stock separate.
-- Calculate monthly revenue, COGS, profit, and scenario projections.
-- Serialize products through a versioned, money-aware protocol.
+- Phase 0 (package and architecture foundation) is merged.
+- Phase 1 (typed product model, factory, MajikSKU integration, capability registry, and composed validation) is implemented in the current pull request.
+- Pricing/costing operations, inventory transitions, planning operations, financial projections, and the product JSON protocol remain later phases.
+- The V2 package has not been published. Install it only after the 2.0.0 release is announced.
+
+## One independently sellable product per record
+
+A MajikProduct represents the smallest independently sellable SKU or offer. Different sizes, colours, editions, or ticket tiers with their own commercial state should be separate product records. Use the optional `familyId` to group related records; it does not create a parent product or embedded variants.
+
+Built-in product types are physical, digital, service, ticket, bundle, subscription, and other. The type generic remains extensible so applications can supply their own string-literal classifications.
 
 ## Built on MajikSKU and MajikMoney
 
-MajikSKU supplies common identity, descriptions, typed metadata/settings, lifecycle controls, validation, safe updates, and a versioned base JSON envelope.
+MajikSKU owns common identity, name, slug, category, SKU code, descriptions, photos, timestamps, lifecycle, visibility, restrictions, shallow updates with validation and rollback, common validation, and the base JSON envelope.
 
-MajikMoney supplies currency-aware amounts and arithmetic. MajikProduct does not introduce a competing money type or perform implicit foreign-exchange conversion.
+MajikProduct extends MajikSKU directly. It does not duplicate shared SKU behavior.
 
-## Installation target
+MajikMoney is the only monetary representation used by product pricing, costing, and planning contracts. Values participating in the same product configuration must use the base-price currency. Currency conversion is never implicit.
 
-```bash
-npm install @thezelijah/majik-product
-```
-
-The target V2 package depends on:
-
-- @thezelijah/majik-sku
-- @thezelijah/majik-money
-
-Install the published package only when the V2 release is available. Until then, the code examples below describe the planned API.
-
-## Quick start
+## Phase 1 quick start
 
 ```ts
 import { MajikMoney } from "@thezelijah/majik-money";
 import {
-  createProduct,
-  ProductType,
-  MajikProduct
+  assertProductId,
+  createMajikProduct,
+  ProductType
 } from "@thezelijah/majik-product";
 
-const product = createProduct({
-  id: "product-backpack-black-20l",
+const product = createMajikProduct({
+  id: assertProductId("product-backpack-black-20l"),
   name: "Everyday Backpack — Black / 20 L",
   category: "Accessories",
   type: ProductType.PHYSICAL,
   familyId: "everyday-backpack",
-  price: MajikMoney.fromMajor(2500, "PHP")
+  price: MajikMoney.fromMajor(2500, "PHP"),
+  attributes: {
+    colour: "black",
+    capacityLitres: 20
+  }
 });
 
-product.addCostComponent({
-  id: "materials",
-  name: "Materials",
-  unitCost: MajikMoney.fromMajor(700, "PHP"),
-  quantity: 1
-});
-
-product.addCostComponent({
-  id: "packaging",
-  name: "Packaging",
-  unitCost: MajikMoney.fromMajor(100, "PHP"),
-  quantity: 1
-});
-
-product.setInventory({
-  tracking: "tracked",
-  onHand: 100,
-  reserved: 0,
-  allowBackorder: false
-});
-
-const quotePrice = product.getUnitPrice(5);
-const unitCost = product.unitCost;
-const unitProfit = product.unitProfit;
-
+product.setPrice(MajikMoney.fromMajor(2350, "PHP"));
+product.setAttributes({ colour: "black", capacityLitres: 20 });
+product.setStatus("active");
 product.assertValid();
-
-const serialized = product.serialize();
-const restored = MajikProduct.parseFromJSON(serialized);
 ```
 
-## One product per sellable SKU
+The factory retains the caller-supplied identifier and does not generate IDs. It defaults to draft/private settings, empty typed attributes, empty costing, untracked inventory, and empty sales-forecast/supply-plan collections.
 
-A product is the smallest independently sellable product record. Different options with their own price, costs, or stock should be separate products. Use familyId to group related records without embedding child variants inside a parent.
+`createProduct` is an alias of `createMajikProduct`.
 
-```text
-Everyday Backpack (family)
-├── Black / 20 L      → MajikProduct
-├── Black / 30 L      → MajikProduct
-├── Blue / 20 L       → MajikProduct
-└── Blue / 30 L       → MajikProduct
+## Phase 1 product state
 
-Concert Admission (family)
-├── General Admission → MajikProduct
-├── VIP               → MajikProduct
-└── Meet & Greet      → MajikProduct
-```
+The Phase 1 contracts define:
 
-Built-in types include physical, digital, service, ticket, bundle, subscription, and other. Applications can define additional string-literal product types.
+- **Pricing:** a MajikMoney base price, optional compare-at price, and typed quantity-price tiers.
+- **Costing:** caller-identified cost components with MajikMoney unit costs and quantities.
+- **Inventory:** a discriminated tracked/untracked policy. Tracked state contains on-hand and reserved quantities plus backorder policy.
+- **Planning:** separate monthly sales forecasts and supply plans. An optional forecast average selling price represents a blended selling price, not a quantity-tier quote.
+- **Attributes:** typed, bounded JSON-compatible data.
+- **Settings:** the built-in draft/active/archived/discontinued lifecycle and private/public/unlisted visibility values.
 
-## Product capabilities
+Phase 1 defines and validates these structures and provides atomic replacement methods. It does not yet implement price-tier selection, unit-cost arithmetic, reservation/fulfilment transitions, planning lookup operations, or financial projections.
 
-### Pricing
+## Versioning and serialization
 
-A product has a base unit price and may include compare-at pricing and quantity tiers. Tier selection uses the requested order-line quantity, not the aggregate sales quantity for a month.
-
-### Costing
-
-Cost components contain a unit cost and quantity. Line subtotals and product unit cost are derived. All cost values must use the product currency.
-
-### Inventory
-
-Inventory can be tracked or untracked. Tracked inventory models on-hand and reserved units, availability, and explicit backorder permission/limits. Aggregate state transitions do not replace an order or warehouse ledger.
-
-### Planning
-
-Sales forecasts estimate expected demand. Supply plans estimate future supply or production. Inventory is the current stock policy and count. These are deliberately separate data models.
-
-### Financial modelling
-
-The library derives unit profitability and monthly projected gross revenue, COGS, gross profit, and margin. Optional explicit adjustments can model net revenue and net profit. Results are projections, not actual accounting records.
-
-## Protocol and serialization
-
-MajikProduct owns protocol V1 through MAJIK_PRODUCT_SCHEMA_VERSION. The MajikSKU base envelope has its own independent version. Money values are serialized using MajikMoney's JSON format.
-
-The new parser rejects unsupported versions and does not accept the old MajikProduct 1.x JSON representation. See [Protocol V1](./docs/PROTOCOL.md).
+`MAJIK_PRODUCT_SCHEMA_VERSION` is reserved as the product protocol version and is independent of MajikSKU's base schema version. The Phase 1 implementation inherits MajikSKU's base JSON projection; the full product DTO, explicit MajikMoney projection, parser, and protocol round-trip are scheduled for Phase 6. Do not treat the inherited base projection as the completed product interchange protocol.
 
 ## Public imports
 
-- @thezelijah/majik-product — complete public API.
-- @thezelijah/majik-product/majik-product — focused product model and contracts.
-- @thezelijah/majik-product/utils — supported product utilities.
+- `@thezelijah/majik-product` — complete public API.
+- `@thezelijah/majik-product/majik-product` — focused product-domain API.
+- `@thezelijah/majik-product/utils` — shared product utility helpers.
 
-Internal src/core/** paths are not public imports.
-
-## Documentation
-
-- [Documentation index](./docs/README.md)
-- [Masterplan](./MASTERPLAN.md)
-- [Roadmap](./ROADMAP.md)
-- [Architecture](./docs/ARCHITECTURE.md)
-- [API reference](./docs/API_REFERENCE.md)
-- [Protocol V1](./docs/PROTOCOL.md)
-- [Implementation checklist](./CHECKLIST.md)
-- [V2 design specification](./docs/superpowers/specs/2026-12-25-majik-product-v2-design.md)
-- [V2 implementation plan](./docs/superpowers/plans/2026-12-25-majik-product-v2-rewrite.md)
+Internal `src/core/**` paths are not public imports.
 
 ## Development
 
-The planned verification commands are:
+Run from the repository root:
 
 ```bash
 npm ci
@@ -165,9 +97,21 @@ npm run build
 npm run check
 ```
 
-Vitest unit tests live under tests/unit. Compile-time public API tests live under tests/types.
+Vitest runtime tests live under `tests/unit`. Compile-time public API tests live under `tests/types`.
 
-No CI workflows are planned unless explicitly requested.
+No CI workflows are added unless explicitly requested.
+
+## Documentation
+
+- [Documentation index](./docs/README.md)
+- [Masterplan](./MASTERPLAN.md)
+- [Roadmap](./ROADMAP.md)
+- [Architecture](./docs/ARCHITECTURE.md)
+- [API reference](./docs/API_REFERENCE.md)
+- [Protocol V1 target](./docs/PROTOCOL.md)
+- [Implementation checklist](./CHECKLIST.md)
+- [V2 design specification](./docs/superpowers/specs/2026-12-25-majik-product-v2-design.md)
+- [V2 implementation plan](./docs/superpowers/plans/2026-12-25-majik-product-v2-rewrite.md)
 
 ## Authorship
 
