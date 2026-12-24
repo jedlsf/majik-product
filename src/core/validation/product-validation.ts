@@ -89,7 +89,7 @@ function moneyCurrency(value: unknown): string | undefined {
     const code = codeDescriptor.value;
     if (typeof code !== "string" || code.length === 0 || code.trim() !== code) return undefined;
     const amount = MajikMoney.prototype.toMinorString.call(value);
-    if (typeof amount !== "string" || !/^-?\\d+$/.test(amount)) return undefined;
+    if (typeof amount !== "string" || !/^-?\d+$/.test(amount)) return undefined;
     return code;
   } catch {
     return undefined;
