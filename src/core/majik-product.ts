@@ -88,6 +88,14 @@ export class MajikProduct<
     this.assertValid();
   }
 
+  /**
+   * Detach plain update data before delegating to MajikSKU's atomic update path.
+   * This preserves inherited shallow-merge and rollback semantics while
+   * preventing caller-owned objects from remaining aliased in product state.
+   */
+  override update(update: MajikProductUpdate<TType, TAttributes>): this {
+    return super.update(cloneProductData(update));
+  }
   /** Product base unit price, backed by MajikMoney. */
   get price(): MajikMoney {
     return this.metadata.pricing.basePrice;
