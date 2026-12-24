@@ -75,9 +75,13 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 function moneyCurrency(value: unknown): string | undefined {
   if (!(value instanceof MajikMoney)) return undefined;
   try {
+    assertSafeDataGraph(value, "MajikMoney value");
     const currencyDescriptor = Object.getOwnPropertyDescriptor(value, "currency");
+    const amountDescriptor = Object.getOwnPropertyDescriptor(value, "amount");
     if (currencyDescriptor === undefined || !("value" in currencyDescriptor)) return undefined;
+    if (amountDescriptor === undefined || !("value" in amountDescriptor)) return undefined;
     if (Object.getOwnPropertyDescriptor(value, "toMinorString") !== undefined) return undefined;
+    if (Object.getOwnPropertyDescriptor(value, "isNegative") !== undefined) return undefined;
     const currency = currencyDescriptor.value;
     if (!isPlainRecord(currency)) return undefined;
     const codeDescriptor = Object.getOwnPropertyDescriptor(currency, "code");
