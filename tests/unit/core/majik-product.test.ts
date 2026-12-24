@@ -41,7 +41,7 @@ describe("MajikProduct Phase 1 foundation", () => {
     expect(product.status).toBe(ProductStatus.DRAFT);
     expect(product.visibility).toBe(ProductVisibility.PRIVATE);
     expect(product.metadata.pricing.basePrice.toMinorString()).toBe("250000");
-    expect(product.metadata.inventory).toEqual({ mode: "untracked" });
+    expect(product.metadata.inventory).toEqual({ tracking: "untracked" });
     expect(product.metadata.costing.components).toEqual([]);
     expect(product.metadata.planning).toEqual({
       salesForecasts: [],
@@ -121,6 +121,38 @@ describe("MajikProduct Phase 1 foundation", () => {
     expect(product.metadata.inventory).toBe(previousInventory);
   });
 
+  it("detaches caller-owned replacement objects from live product metadata", () => {
+    const product = createProductFixture();
+    const component = {
+      id: "materials",
+      name: "Materials",
+      unitCost: MajikMoney.fromMajor(500, "PHP"),
+      quantity: 1
+    };
+    const costing = { components: [component] };
+
+    product.setCosting(costing);
+    component.name = "Mutated outside product";
+    costing.components.push({
+      id: "packaging",
+      name: "Packaging",
+      unitCost: MajikMoney.fromMajor(100, "PHP"),
+      quantity: 1
+    });
+
+    expect(product.metadata.costing.components).toHaveLength(1);
+    expect(product.metadata.costing.components[0]?.name).toBe("Materials");
+  });
+
+  it("detaches metadata passed through the inherited shallow update API", () => {
+    const product = createProductFixture();
+    const attributes = { colour: "blue" };
+
+    product.updateMetadata({ attributes });
+    attributes.colour = "changed later";
+
+    expect(product.metadata.attributes.colour).toBe("blue");
+  });
   it("rejects invalid tracked-inventory replacement without mutating current state", () => {
     const product = createProductFixture();
     const previousInventory = product.metadata.inventory;
