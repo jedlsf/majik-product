@@ -67,7 +67,7 @@ describe("MajikProduct Phase 1 foundation", () => {
     const product = createProductFixture();
     const invalidAttributes: Record<string, unknown> = {};
     invalidAttributes.self = invalidAttributes;
-    product.metadata.attributes = invalidAttributes as typeof product.metadata.attributes;
+    Object.assign(product.metadata, { attributes: invalidAttributes });
     product.settings.status = "" as typeof product.settings.status;
 
     const result = product.validateSelf();
