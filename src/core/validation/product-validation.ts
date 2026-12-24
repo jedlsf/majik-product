@@ -88,6 +88,13 @@ function moneyCurrency(value: unknown): string | undefined {
   }
 }
 
+function moneyIssueCode(field: string): MajikProductValidationCode {
+  if (field === "metadata.pricing.basePrice") return MAJIK_PRODUCT_VALIDATION_CODES.basePriceInvalid;
+  if (field === "metadata.pricing.compareAtPrice") return MAJIK_PRODUCT_VALIDATION_CODES.compareAtPriceInvalid;
+  if (field.includes("metadata.pricing.tiers[")) return MAJIK_PRODUCT_VALIDATION_CODES.priceTierInvalid;
+  if (field.includes("metadata.planning.salesForecasts[")) return MAJIK_PRODUCT_VALIDATION_CODES.salesForecastInvalid;
+  return MAJIK_PRODUCT_VALIDATION_CODES.costComponentInvalid;
+}
 function validateMoney(
   value: unknown,
   field: string,
@@ -97,13 +104,7 @@ function validateMoney(
   const valueCurrency = moneyCurrency(value);
   if (valueCurrency === undefined) {
     addIssue(issues, {
-      code: field === "metadata.pricing.basePrice"
-        ? MAJIK_PRODUCT_VALIDATION_CODES.basePriceInvalid
-        : field === "metadata.pricing.compareAtPrice"
-          ? MAJIK_PRODUCT_VALIDATION_CODES.compareAtPriceInvalid
-          : field.includes(".tiers[")
-            ? MAJIK_PRODUCT_VALIDATION_CODES.priceTierInvalid
-            : MAJIK_PRODUCT_VALIDATION_CODES.costComponentInvalid,
+      code: moneyIssueCode(field),
       field,
       message: "must be a valid MajikMoney instance."
     });
@@ -119,20 +120,14 @@ function validateMoney(
   try {
     if (value instanceof MajikMoney && MajikMoney.prototype.isNegative.call(value)) {
       addIssue(issues, {
-        code: field === "metadata.pricing.basePrice"
-          ? MAJIK_PRODUCT_VALIDATION_CODES.basePriceInvalid
-          : field === "metadata.pricing.compareAtPrice"
-            ? MAJIK_PRODUCT_VALIDATION_CODES.compareAtPriceInvalid
-            : field.includes(".tiers[")
-              ? MAJIK_PRODUCT_VALIDATION_CODES.priceTierInvalid
-              : MAJIK_PRODUCT_VALIDATION_CODES.costComponentInvalid,
+        code: moneyIssueCode(field),
         field,
         message: "must not be negative."
       });
     }
   } catch {
     addIssue(issues, {
-      code: MAJIK_PRODUCT_VALIDATION_CODES.basePriceInvalid,
+      code: moneyIssueCode(field),
       field,
       message: "could not be inspected safely."
     });
