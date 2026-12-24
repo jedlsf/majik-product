@@ -1,0 +1,243 @@
+# MajikProduct V2 Rewrite Implementation Plan
+
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+
+**Goal:** Replace the legacy MajikProduct implementation with a V2 product-domain library that directly extends MajikSKU and provides strongly typed pricing, costing, inventory, planning, financial projections, and a versioned V1 product protocol.
+
+**Architecture:** MajikProduct subclasses MajikSKU with typed product metadata and settings. Focused modules own price selection, cost calculations, inventory operations, monthly plans, projections, validation, and explicit money-aware JSON parsing. Public facades expose only supported entry points.
+
+**Tech Stack:** TypeScript 7.x, NodeNext ESM, Vitest 5.x, @thezelijah/majik-sku ^0.1.0, @thezelijah/majik-money ^2.2.0.
+
+**Spec:** docs/superpowers/specs/2026-12-25-majik-product-v2-design.md
+
+## Global Constraints
+
+- Package version target: 2.0.0 for the breaking release.
+- Legacy MajikProduct 1.x compatibility is not required and is discouraged.
+- Depend on MajikSKU and MajikMoney; never copy their implementation.
+- Extend MajikSKU directly and preserve its common behavior.
+- Use MajikMoney for all monetary values and arithmetic; never use floating-point numbers as money.
+- Use strict TypeScript, NodeNext ESM, and .js relative imports.
+- Do not introduce explicit or inferred any.
+- Keep metadata updates shallow and use focused methods for nested product state.
+- Keep sales forecasts, supply plans, and stock state distinct.
+- Do not persist or cache derived financial values.
+- Product schema version and MajikSKU base schema version are independent.
+- Reject unsupported versions; do not add a legacy 1.x parser.
+- Publish only root, ./majik-product, and ./utils entry points.
+- ./utils maps to dist/core/utils/index.js and its declaration, with default condition.
+- No CI workflow additions unless requested.
+- Update package-lock whenever package metadata, dependencies, exports, or scripts change.
+
+## Review Focus
+
+- Malformed or mixed-currency MajikMoney must not enter pricing, costing, adjustments, or reconstruction. Cover in Tasks 4 and 8 with rejection and round-trip tests.
+- Fractional forecast quantities must remain valid without allowing fractional tracked stock or reservation quantities. Cover in Tasks 5 and 6.
+- Duplicate, unsorted, zero-threshold, and boundary-equal price tiers must resolve deterministically or fail validation. Cover in Task 4.
+- Reservations exceeding available stock must obey backorder permission and limit; fulfilment must not underflow counters. Cover in Task 5.
+- Inherited shallow updates and direct live metadata mutation must not bypass full product validation at serialization time. Cover in Tasks 3 and 8.
+
+---
+
+## File Structure
+
+### Package and public source
+
+- package.json and package-lock.json — package identity, dependency versions, exports, published files, and scripts.
+- tsconfig.json and tsconfig.build.json — strict no-emit checks and declaration/JavaScript build.
+- vitest.config.ts — Node environment and tests/unit/**/*.test.ts.
+- src/index.ts — root public facade.
+- src/majik-product.ts — focused public facade.
+
+### Product core
+
+- src/core/majik-product.ts — MajikSKU subclass, derived accessors, and product API.
+- src/core/factory/create-majik-product.ts — compact factory normalization and aliases.
+- src/core/contracts/ — metadata, settings, inputs, updates, pricing, costing, inventory, planning, finance, protocol, and JSON types.
+- src/core/constants/ — product types, status, visibility, protocol version, and product-owned limits.
+- src/core/types/ — ProductId brand, product attribute JSON values, month and quantity types.
+- src/core/validation/ — stable product issue codes and product validators.
+- src/core/pricing/, costing/, inventory/, planning/, finance/ — focused domain behavior.
+- src/core/protocol/ — schema version and parser dispatch.
+- src/core/serialization/ — explicit money projection and parsing.
+- src/core/capabilities/ — product capability contracts and MajikSKU registry integration.
+- src/core/utils/ — shared product helpers and public utility barrel.
+
+### Tests and docs
+
+- tests/unit/core/**/*.test.ts — runtime tests grouped by domain.
+- tests/types/*.types.ts — public API and generic extension tests.
+- README.md, MASTERPLAN.md, ROADMAP.md, CHECKLIST.md.
+- docs/README.md, docs/ARCHITECTURE.md, docs/API_REFERENCE.md, docs/PROTOCOL.md.
+- docs/superpowers/specs/2026-12-25-majik-product-v2-design.md.
+- .github/PULL_REQUEST_TEMPLATE.md.
+
+---
+
+## Task 1: Establish the strict package and test foundation
+
+**Files:** Modify package.json, package-lock.json, tsconfig.json; create tsconfig.build.json and vitest.config.ts; test tests/unit/core/package-foundation.test.ts.
+
+**Interfaces:** Package exports are ., ./majik-product, and ./utils. Build targets are dist/index.js, dist/majik-product.js, and dist/core/utils/index.js. Package version target is 2.0.0.
+
+- [ ] Step 1: Add a foundation test asserting MajikSKU and MajikMoney dependencies, Vitest scripts, and the three supported export paths.
+- [ ] Step 2: Run the focused test and confirm it fails against current configuration.
+- [ ] Step 3: Configure strict TypeScript and Vitest using current MajikSKU conventions; remove legacy nanoid unless implementation proves it necessary.
+- [ ] Step 4: Regenerate the lockfile with npm install; run typecheck and tests. npm test must execute real tests instead of the current placeholder failure.
+- [ ] Step 5: Commit the package foundation separately.
+
+## Task 2: Define product contracts, identifiers, constants, and protocol types
+
+**Files:** Create focused modules under src/core/contracts/, src/core/types/, and src/core/constants/; test tests/types/majik-product-contracts.types.ts.
+
+**Interfaces:**
+- ProductMetadata<TType, TAttributes> extends MajikSKUBaseMetadata<TType>.
+- MajikProductInit<TType, TId, TAttributes, TCapability> extends the corresponding MajikSKUInit and adds optional typed capabilities.
+- CreateMajikProductInput<TType, TId, TAttributes> requires id, name, category, type, and price.
+- ProductId is a branded string; ID generation remains caller-owned.
+- MAJIK_PRODUCT_SCHEMA_VERSION is literal 1.
+
+- [ ] Step 1: Write compile-time tests for built-in product types, custom type literals, ProductId branding, recursive JSON attributes, and generic initialization.
+- [ ] Step 2: Run the type test and confirm the planned contracts do not compile yet.
+- [ ] Step 3: Implement contracts with readonly nested state, discriminated tracked/untracked inventory, separate forecast/supply entries, and MajikMoney types.
+- [ ] Step 4: Run npm run typecheck; custom literals must remain narrowed without any.
+- [ ] Step 5: Commit the public domain contracts.
+
+## Task 3: Implement MajikSKU inheritance, factory, capability registry, and validation
+
+**Files:** Create src/core/majik-product.ts, src/core/factory/create-majik-product.ts, src/core/capabilities/index.ts, src/core/validation/product-validation.ts, and tests/unit/core/majik-product.test.ts, product-validation.test.ts, product-capabilities.test.ts, tests/types/majik-product-inheritance.types.ts.
+
+**Interfaces:**
+- MajikProduct<TType, TId, TAttributes, TCapability> extends MajikSKU<ProductMetadata<TType, TAttributes>, ProductSettings, TId>.
+- createMajikProduct(input) and alias createProduct(input) return a fully initialized MajikProduct.
+- validateSelf(): MajikSKUValidationResult combines super.validateSelf() and product validation.
+- capabilities is a MajikSKUCapabilityRegistry<TCapability>; runtime capabilities are not serialized.
+
+- [ ] Step 1: Test inherited ID/name/slug/category/description/status/visibility behavior, lifecycle and restriction changes, validation composition, and invalid product metadata.
+- [ ] Step 2: Run tests and confirm they fail before implementation.
+- [ ] Step 3: Implement subclass, compact factory defaults (draft, private, empty costing/plans, untracked inventory), registry, stable product issue codes, and typed mutation entry points.
+- [ ] Step 4: Add type tests proving assignability to MajikSKU and narrowing of custom product and capability key literals.
+- [ ] Step 5: Run focused tests and typecheck; invalid updates must not partially commit state.
+- [ ] Step 6: Commit the base product model.
+
+## Task 4: Implement pricing and costing
+
+**Files:** Create focused modules under src/core/pricing/ and src/core/costing/; modify src/core/majik-product.ts; test tests/unit/core/pricing/ and tests/unit/core/costing/.
+
+**Interfaces:**
+- getUnitPrice(quantity: number): MajikMoney.
+- setPricing(pricing: ProductPricing): this.
+- addPriceTier(tier: ProductPriceTier): this; removePriceTier(minimumQuantity: number): this.
+- unitCost, unitProfit, grossMargin, and markupRatio are derived getters.
+- addCostComponent(input), updateCostComponent(id, patch), removeCostComponent(id), and setCostComponents(components) are chainable methods.
+
+- [ ] Step 1: Test base fallback, exact threshold, between thresholds, highest matching threshold, duplicate rejection, unsorted normalization, and invalid quote quantity.
+- [ ] Step 2: Test empty costs, aggregation, quantity multiplication, duplicate IDs, zero/negative/NaN quantities, zero-cost markup, and currency mismatch.
+- [ ] Step 3: Run focused tests and confirm failure.
+- [ ] Step 4: Implement pure MajikMoney calculators and mutation methods that replace validated pricing/costing substructures.
+- [ ] Step 5: Verify no money arithmetic uses native numbers and every monetary value matches base currency.
+- [ ] Step 6: Run focused tests and typecheck, then commit pricing and costing.
+
+## Task 5: Implement inventory state and transitions
+
+**Files:** Create src/core/inventory/ modules; modify src/core/majik-product.ts; test tests/unit/core/inventory/.
+
+**Interfaces:**
+- availableQuantity: number | null, backorderedQuantity: number, isOutOfStock: boolean.
+- setInventory(inventory): this, adjustStock(delta): this, reserveStock(quantity): this, releaseReservedStock(quantity): this, fulfillReservedStock(quantity): this.
+
+- [ ] Step 1: Test untracked/tracked state, availability, reservation, release, fulfilment, stock adjustment, and zero stock.
+- [ ] Step 2: Test oversubscription with backorders disabled/enabled/limited, fulfilment underflow, and release underflow.
+- [ ] Step 3: Run focused tests and confirm failure.
+- [ ] Step 4: Implement validated next-state transitions with safe-integer invariants.
+- [ ] Step 5: Verify failed transitions leave prior state unchanged and successful transitions touch the update timestamp.
+- [ ] Step 6: Run focused tests and typecheck, then commit inventory.
+
+## Task 6: Implement calendar helpers, sales forecasts, and supply planning
+
+**Files:** Create src/core/planning/ modules; modify src/core/majik-product.ts; test tests/unit/core/planning/.
+
+**Interfaces:**
+- isValidProductMonth(value: string): value is ProductMonth.
+- setSalesForecast(entries), setSalesForecastEntry(entry).
+- setSupplyPlan(entries), setSupplyPlanEntry(entry).
+- getSalesForecast(month), getSupplyPlan(month).
+
+- [ ] Step 1: Test strict YYYY-MM validation, year rollover, invalid months, and chronological sorting.
+- [ ] Step 2: Test fractional forecast quantities separately from integer inventory, one entry per month, non-negative quantities, blended selling-price currency, and empty plans.
+- [ ] Step 3: Run focused tests and confirm failure.
+- [ ] Step 4: Implement pure month/plan helpers and validated product methods.
+- [ ] Step 5: Confirm forecasts and supply values remain distinct from inventory stock.
+- [ ] Step 6: Run focused tests and typecheck, then commit planning.
+
+## Task 7: Implement financial calculations and monthly projections
+
+**Files:** Create src/core/finance/ modules; modify src/core/majik-product.ts; test tests/unit/core/finance/.
+
+**Interfaces:**
+- calculateUnitProfit(unitPrice: MajikMoney, unitCost: MajikMoney): MajikMoney.
+- calculateGrossMargin(unitPrice: MajikMoney, unitCost: MajikMoney): number.
+- getMonthlyProjection(month, adjustments?): ProductMonthlyProjection.
+- getProjectedGrossRevenue(month), getProjectedCOGS(month), and getProjectedGrossProfit(month) return MajikMoney.
+
+- [ ] Step 1: Test profit, margin, markup, zero-price/zero-cost boundaries, and currency mismatch.
+- [ ] Step 2: Test base/blended forecast price, gross revenue, projected COGS, profit, adjustments, taxes, expenses, and supply gaps.
+- [ ] Step 3: Run focused tests and confirm failure.
+- [ ] Step 4: Implement pure MajikMoney calculations; a missing forecast produces zero units and zero money in product currency.
+- [ ] Step 5: Prove supply-plan values are not treated as sales and no finance cache is written.
+- [ ] Step 6: Run focused tests and typecheck, then commit financial modelling.
+
+## Task 8: Implement product protocol V1 and safe serialization
+
+**Files:** Create src/core/protocol/ and src/core/serialization/ modules; modify src/core/majik-product.ts; test tests/unit/core/protocol/ and tests/unit/core/serialization/.
+
+**Interfaces:**
+- MAJIK_PRODUCT_SCHEMA_VERSION = 1.
+- toJSON(): MajikProductJSON.
+- parseFromJSON(input: string | unknown): MajikProduct.
+- parseMajikProductJSON(input: string | unknown): MajikProduct.
+- serializeMajikProduct(product, space?): string.
+
+- [ ] Step 1: Test V1 envelope, independent product/base versions, every nested Money value, JSON text parsing, and round-trip equality.
+- [ ] Step 2: Test unsupported versions, missing fields, malformed Money DTOs, unsupported currency, mixed currency, accessors/getters, cycles, oversized graphs, and unsupported values.
+- [ ] Step 3: Run tests and confirm failure.
+- [ ] Step 4: Implement explicit MajikMoney projection and reconstruction; do not recursively convert arbitrary unvalidated objects.
+- [ ] Step 5: Override toJSON() with a plain-data projection of inherited base fields and serialized Money values; rely on inherited serialize() for full validation and safe text.
+- [ ] Step 6: Validate versions before construction and reject legacy 1.x JSON.
+- [ ] Step 7: Run focused tests and verify every supported product field round-trips.
+- [ ] Step 8: Commit the protocol and serialization layer.
+
+## Task 9: Complete facades, utility export, and package verification
+
+**Files:** Create src/core/utils/; create src/majik-product.ts; modify src/index.ts and package.json; test tests/unit/core/public-api.test.ts and tests/types/public-api.types.ts.
+
+**Interfaces:**
+- Root facade exports the complete documented product surface.
+- Focused facade exports model, factory, contracts, constants, validation, and protocol.
+- Utilities barrel exports supported product helpers only.
+- ./utils maps to dist/core/utils/index.js and dist/core/utils/index.d.ts, including default condition.
+
+- [ ] Step 1: Write runtime import and compile-time type tests for all three public paths and aliases Product and createProduct.
+- [ ] Step 2: Run tests and confirm missing/wrong exports fail.
+- [ ] Step 3: Implement explicit named facade exports; do not wildcard-export internal implementation modules.
+- [ ] Step 4: Configure exports with types, import, and default; align published files.
+- [ ] Step 5: Run build and inspect emitted JS/declarations for all export paths.
+- [ ] Step 6: Pack the package and run consumer-style imports from the tarball.
+- [ ] Step 7: Run typecheck and unit tests; commit public API.
+
+## Task 10: Documentation, security review, and release readiness
+
+**Files:** Update README, masterplan, roadmap, checklist, docs index, architecture, API reference, protocol, SECURITY, AGENTS, and PR template as needed. Run all runtime, type, build, and package smoke tests.
+
+- [ ] Step 1: Audit every public export against README, API reference, protocol, and installation examples.
+- [ ] Step 2: Add security-boundary tests and type-checkable documentation examples where practical.
+- [ ] Step 3: Run npm run check, build, package tarball smoke tests, and documentation link/path audit.
+- [ ] Step 4: Review diff for any, stale 1.x references, accidental compatibility code, dependency internals, floating-point money arithmetic, and undocumented exports.
+- [ ] Step 5: Confirm no unrequested CI, release tag, publication, or unauthorized version bump.
+- [ ] Step 6: Commit final docs and readiness work.
+
+## Completion gate
+
+The rewrite is ready for release review only when all tasks are complete and all configured checks pass on the final source tree. A task is not complete because its code exists; tests must run and pass. Do not mark skipped or blocked verification as complete.
+
+After implementation, request an independent whole-branch code review before merge. Do not merge or publish as part of implementation unless explicitly requested.
