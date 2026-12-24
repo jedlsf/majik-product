@@ -91,7 +91,7 @@ describe("MajikProduct Phase 1 foundation", () => {
 
     expect(result.valid).toBe(false);
     expect(result.issues.some((issue) => issue.field === "settings.status")).toBe(true);
-    expect(result.issues.some((issue) => issue.field.startsWith("metadata.attributes"))).toBe(true);
+    expect(result.issues.some((issue) => issue.field === "metadata")).toBe(true);
     expect(() => product.assertValid()).toThrow();
   });
 
@@ -124,6 +124,15 @@ describe("MajikProduct Phase 1 foundation", () => {
     expect(product.metadata.costing.components[0]?.unitCost.currency.code).toBe("PHP");
   });
 
+  it("rejects non-JSON attribute values instead of coercing them", () => {
+    const product = createProductFixture();
+    const previousAttributes = product.metadata.attributes;
+
+    expect(() => product.setAttributes({ createdAt: new Date() } as never)).toThrow();
+    expect(() => product.setAttributes({ optionalValue: undefined } as never)).toThrow();
+
+    expect(product.metadata.attributes).toBe(previousAttributes);
+  });
   it("updates typed product attributes without replacing unrelated metadata", () => {
     const product = createProductFixture();
     const previousInventory = product.metadata.inventory;
