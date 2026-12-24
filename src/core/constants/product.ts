@@ -38,5 +38,6 @@ export const MAJIK_PRODUCT_LIMITS = Object.freeze({
   priceTiers: 250,
   costComponents: 500,
   salesForecasts: 1_200,
-  supplyPlans: 1_200
+  supplyPlans: 1_200,
+  capabilities: 100
 } as const);
