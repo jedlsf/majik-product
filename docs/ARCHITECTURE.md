@@ -100,9 +100,15 @@ The product capability registry is composed from MajikSKU's public MajikSKUCapab
 
 ## Metadata and mutation
 
-Product metadata extends MajikSKUBaseMetadata<TType> with optional familyId, optional typed bounded JSON attributes, and required product pricing, costing, inventory, and planning objects.
+Product metadata extends MajikSKUBaseMetadata<TType> with optional familyId, typed bounded JSON attributes (defaulting to an empty object through the factory), and required product pricing, costing, inventory, and planning objects. The Phase 1 contracts establish the shape of later domain operations; they do not imply that pricing calculations, inventory transitions, planning CRUD, or finance projections are already implemented.
 
 Mutations replace the affected nested structure after validating a candidate next state. Do not mutate live arrays or nested records directly. MajikSKU metadata remains a live reference and updates are shallow; callers should use product APIs and validate before persistence.
+
+## Phase 1 implementation boundary
+
+Phase 1 provides the typed product model, caller-owned branded ID helper, built-in classification/settings constants, factory defaults, MajikSKU capability-registry composition, product-owned validation, and atomic replacement methods for product substructures.
+
+The product contracts already distinguish pricing tiers from monthly blended selling prices, costing inputs from derived unit costs, tracked/untracked inventory policy from stock movements, and sales forecasts from planned supply. The later phases add those domain operations. The product schema-version constant is reserved now; the money-aware product DTO and parser are not part of the Phase 1 base-envelope projection.
 
 ## Monetary policy
 
