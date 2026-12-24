@@ -8,11 +8,15 @@ import type {
   MajikSKUInit
 } from "@thezelijah/majik-sku/majik-sku";
 import type { MajikSKUCapability } from "@thezelijah/majik-sku/capabilities";
-import type { ProductId } from "./types/product-id.js";
-import { MAJIK_PRODUCT_LIMITS, ProductType } from "./constants/product.js";
 import {
-  MajikSKUCapabilityRegistry
-} from "@thezelijah/majik-sku/capabilities";
+  isNonEmptyString,
+  isPlainRecord,
+  isWithinCharacterLimit,
+  MAJIK_SKU_SECURITY_LIMITS,
+  slugify
+} from "@thezelijah/majik-sku";
+import { ProductType } from "./constants/product.js";
+import type { ProductId } from "./types/product-id.js";
 import type { ProductAttributes } from "./types/product-attributes.js";
 import type {
   MajikProductInit,
@@ -25,14 +29,124 @@ import type {
   ProductSettings
 } from "./contracts/product-domain.js";
 import { validateProduct } from "./validation/product-validation.js";
-import { cloneProductData } from "./utils/clone-product-data.js";
+import {
+  cloneProductData,
+  createSafeProductDataProjection
+} from "./utils/clone-product-data.js";
+
+type ProductInit<
+  TType extends string,
+  TId extends string,
+  TAttributes extends ProductAttributes,
+  TCapability extends MajikSKUCapability
+> = MajikProductInit<TType, TId, TAttributes, TCapability>;
+
+function readInitValue(init: object, key: string): unknown {
+  let descriptor: PropertyDescriptor | undefined;
+  try {
+    descriptor = Object.getOwnPropertyDescriptor(init, key);
+  } catch {
+    throw new TypeError("init." + key + " cannot be inspected safely.");
+  }
+  if (descriptor === undefined || !("value" in descriptor)) {
+    throw new TypeError("init." + key + " must be an own data property.");
+  }
+  return descriptor.value;
+}
+
+/**
+ * MajikSKU's common validator expects its metadata graph to be JSON-safe.
+ * MajikProduct keeps live MajikMoney objects, so pass the base constructor a
+ * safe money-DTO projection and restore the typed live data after super().
+ */
+function createMajikSKUCompatibleInit<
+  TType extends string,
+  TId extends string,
+  TAttributes extends ProductAttributes,
+  TCapability extends MajikSKUCapability
+>(
+  init: ProductInit<TType, TId, TAttributes, TCapability>
+): MajikSKUInit<ProductMetadata<TType, TAttributes>, ProductSettings, TId> {
+  if (!isPlainRecord(init)) throw new TypeError("init must be a plain object.");
+
+  const data: Record<string, unknown> = {};
+  const fields = ["id", "name", "slug", "timestamp", "last_update", "metadata", "settings"] as const;
+  for (const field of fields) {
+    let descriptor: PropertyDescriptor | undefined;
+    try {
+      descriptor = Object.getOwnPropertyDescriptor(init, field);
+    } catch {
+      throw new TypeError("init." + field + " cannot be inspected safely.");
+    }
+    if (descriptor === undefined) continue;
+    if (!("value" in descriptor)) throw new TypeError("init." + field + " must be a data property.");
+    Object.defineProperty(data, field, {
+      value: descriptor.value,
+      enumerable: true,
+      configurable: true,
+      writable: true
+    });
+  }
+
+  const projection = createSafeProductDataProjection(data, "MajikSKU initialization");
+  if (!isPlainRecord(projection)) throw new TypeError("init must produce a safe MajikSKU initialization object.");
+  return projection as unknown as MajikSKUInit<ProductMetadata<TType, TAttributes>, ProductSettings, TId>;
+}
+
+/** Shallow-merge own data properties while preserving MajikMoney domain values. */
+function mergeProductData<TRecord extends object>(
+  current: TRecord,
+  patch: unknown,
+  field: string
+): TRecord {
+  if (!isPlainRecord(current) || !isPlainRecord(patch)) {
+    throw new TypeError(field + " must be a plain object.");
+  }
+
+  const merged: Record<string, unknown> = {};
+  const copy = (source: object): void => {
+    let keys: PropertyKey[];
+    try {
+      keys = Reflect.ownKeys(source);
+    } catch {
+      throw new TypeError(field + " contains unreadable properties.");
+    }
+    if (keys.length > MAJIK_SKU_SECURITY_LIMITS.objectProperties) {
+      throw new TypeError(field + " exceeds the maximum property count.");
+    }
+
+    for (const key of keys) {
+      if (typeof key !== "string") throw new TypeError(field + " cannot contain symbol properties.");
+      let descriptor: PropertyDescriptor | undefined;
+      try {
+        descriptor = Object.getOwnPropertyDescriptor(source, key);
+      } catch {
+        throw new TypeError(field + " contains unreadable properties.");
+      }
+      if (descriptor === undefined || !descriptor.enumerable) continue;
+      if (!("value" in descriptor)) throw new TypeError(field + "." + key + " must be a data property.");
+      Object.defineProperty(merged, key, {
+        value: descriptor.value,
+        enumerable: true,
+        configurable: true,
+        writable: true
+      });
+    }
+  };
+
+  copy(current);
+  copy(patch);
+  return merged as TRecord;
+}
 
 /**
  * Product-domain extension of MajikSKU.
  *
  * One instance represents one independently sellable product or offer. Shared
- * SKU identity, descriptions, lifecycle, restrictions, updates, and base JSON
- * behavior remain owned by MajikSKU.
+ * SKU identity, descriptions, lifecycle, restrictions, and base JSON shape
+ * remain owned by MajikSKU. Product updates use the same shallow-merge,
+ * validation, timestamp, and rollback contract while allowing MajikMoney
+ * instances in the product-owned metadata graph.
  */
 export class MajikProduct<
   TType extends string = ProductType,
@@ -43,25 +157,25 @@ export class MajikProduct<
   override readonly __type = "MajikProduct";
 
   /** Runtime-only capabilities; they are intentionally not part of product JSON. */
-  readonly capabilities: MajikSKUCapabilityRegistry<TCapability>;
+  readonly capabilities: import("@thezelijah/majik-sku/capabilities").MajikSKUCapabilityRegistry<TCapability>;
 
-  constructor(init: MajikProductInit<TType, TId, TAttributes, TCapability>) {
-    super(init as MajikSKUInit<ProductMetadata<TType, TAttributes>, ProductSettings, TId>);
-    this.metadata = cloneProductData(this.metadata);
-    this.settings = cloneProductData(this.settings);
-    this.capabilities = new MajikSKUCapabilityRegistry<TCapability>();
+  constructor(init: ProductInit<TType, TId, TAttributes, TCapability>) {
+    super(createMajikSKUCompatibleInit(init));
+    this.metadata = cloneProductData(readInitValue(init, "metadata")) as ProductMetadata<TType, TAttributes>;
+    this.settings = cloneProductData(readInitValue(init, "settings")) as ProductSettings;
+    this.capabilities = new (requireCapabilityRegistry())<TCapability>();
 
-    let capabilitiesValue: unknown;
-    try {
-      const descriptor = Object.getOwnPropertyDescriptor(init, "capabilities");
-      if (descriptor !== undefined) {
+    const capabilitiesValue = (() => {
+      try {
+        const descriptor = Object.getOwnPropertyDescriptor(init, "capabilities");
+        if (descriptor === undefined) return undefined;
         if (!("value" in descriptor)) throw new TypeError("init.capabilities must be a data property.");
-        capabilitiesValue = descriptor.value;
+        return descriptor.value;
+      } catch (error) {
+        if (error instanceof TypeError) throw error;
+        throw new TypeError("init.capabilities cannot be inspected safely.");
       }
-    } catch (error) {
-      if (error instanceof TypeError) throw error;
-      throw new TypeError("init.capabilities cannot be inspected safely.");
-    }
+    })();
 
     if (capabilitiesValue !== undefined) {
       if (!Array.isArray(capabilitiesValue)) {
@@ -90,12 +204,99 @@ export class MajikProduct<
   }
 
   /**
-   * Detach plain update data before delegating to MajikSKU's atomic update path.
-   * This preserves inherited shallow-merge and rollback semantics while
-   * preventing caller-owned objects from remaining aliased in product state.
+   * Preserve MajikSKU's shallow update contract while validating the complete
+   * product graph through the MajikMoney-aware product data boundary.
    */
   override update(update: MajikProductUpdate<TType, TAttributes>): this {
-    return super.update(cloneProductData(update));
+    if (!isPlainRecord(update)) throw new TypeError("update must be a plain object.");
+
+    let updateKeys: PropertyKey[];
+    try {
+      updateKeys = Reflect.ownKeys(update);
+    } catch {
+      throw new TypeError("update contains unreadable properties.");
+    }
+    if (updateKeys.length > 4) throw new TypeError("update exceeds the maximum of four supported fields.");
+
+    const allowedKeys = new Set(["name", "slug", "metadata", "settings"]);
+    for (const key of updateKeys) {
+      if (typeof key !== "string" || !allowedKeys.has(key)) {
+        throw new TypeError("update contains an unsupported field: " + String(key) + ".");
+      }
+      const descriptor = Object.getOwnPropertyDescriptor(update, key);
+      if (descriptor === undefined || !descriptor.enumerable || !("value" in descriptor)) {
+        throw new TypeError("update." + key + " must be an enumerable data property.");
+      }
+    }
+
+    if (updateKeys.length === 0) return this;
+    const safeUpdate = cloneProductData(update);
+    const hasName = updateKeys.includes("name");
+    const hasSlug = updateKeys.includes("slug");
+    const hasMetadata = updateKeys.includes("metadata");
+    const hasSettings = updateKeys.includes("settings");
+
+    const nameValue: unknown = hasName ? safeUpdate.name : this.name;
+    if (
+      typeof nameValue !== "string" ||
+      !isWithinCharacterLimit(nameValue, MAJIK_SKU_SECURITY_LIMITS.nameLength) ||
+      !isNonEmptyString(nameValue)
+    ) {
+      throw new TypeError("name must be a non-empty string within the configured length limit.");
+    }
+    const nextName = nameValue.trim();
+
+    const slugValue: unknown = hasSlug ? safeUpdate.slug : this.slug;
+    if (
+      hasSlug &&
+      (
+        typeof slugValue !== "string" ||
+        !isWithinCharacterLimit(slugValue, MAJIK_SKU_SECURITY_LIMITS.slugLength) ||
+        !isNonEmptyString(slugValue)
+      )
+    ) {
+      throw new TypeError("slug must be a non-empty string within the configured length limit.");
+    }
+    const nextSlug = hasSlug
+      ? (slugValue as string).trim()
+      : hasName
+        ? slugify(nextName)
+        : this.slug;
+
+    const nextMetadata = hasMetadata
+      ? mergeProductData(this.metadata, safeUpdate.metadata, "metadata")
+      : this.metadata;
+    const nextSettings = hasSettings
+      ? mergeProductData(this.settings, safeUpdate.settings, "settings")
+      : this.settings;
+
+    assertSafeProductDataGraph(
+      { name: nextName, slug: nextSlug, metadata: nextMetadata, settings: nextSettings },
+      "SKU update"
+    );
+
+    const previousName = this.name;
+    const previousSlug = this.slug;
+    const previousMetadata = this.metadata;
+    const previousSettings = this.settings;
+
+    this.name = nextName;
+    this.slug = nextSlug;
+    this.metadata = nextMetadata;
+    this.settings = nextSettings;
+
+    try {
+      this.assertValid();
+    } catch (error) {
+      this.name = previousName;
+      this.slug = previousSlug;
+      this.metadata = previousMetadata;
+      this.settings = previousSettings;
+      throw error;
+    }
+
+    this.updateTimestamp();
+    return this;
   }
 
   /** Product base unit price, backed by MajikMoney. */
@@ -108,11 +309,32 @@ export class MajikProduct<
     return this.metadata.familyId;
   }
 
-  /** Validate inherited SKU fields together with product-owned state. */
+  /**
+   * Run MajikSKU's common validation against a safe money-DTO projection, then
+   * validate the live typed product metadata with the product-owned validator.
+   */
   override validateSelf(): MajikSKUValidationResult {
+    const actualMetadata = this.metadata;
+    let baseResult: MajikSKUValidationResult;
+
+    try {
+      this.metadata = createSafeProductDataProjection(
+        actualMetadata,
+        "MajikSKU base metadata"
+      ) as ProductMetadata<TType, TAttributes>;
+      try {
+        baseResult = super.validateSelf();
+      } finally {
+        this.metadata = actualMetadata;
+      }
+    } catch {
+      this.metadata = actualMetadata;
+      baseResult = super.validateSelf();
+    }
+
     return MajikSKUValidationResult.combine(
-      super.validateSelf(),
-      validateProduct(this.metadata, this.settings)
+      baseResult,
+      validateProduct(actualMetadata, this.settings)
     );
   }
 
@@ -129,7 +351,7 @@ export class MajikProduct<
     return this.setPricing(pricing);
   }
 
-  /** Replace the typed JSON attribute object with a safe detached projection. */
+  /** Replace the typed JSON attribute object with a detached safe projection. */
   setAttributes(attributes: TAttributes): this {
     const copied = cloneProductData(attributes);
     return this.updateMetadata({ attributes: copied } as Partial<ProductMetadata<TType, TAttributes>>);
@@ -165,7 +387,7 @@ export class MajikProduct<
     return this.updateMetadata({ planning: copied } as Partial<ProductMetadata<TType, TAttributes>>);
   }
 
-  /** Apply a typed, shallow product update using MajikSKU's atomic rollback path. */
+  /** Apply a typed, shallow product update using the MajikSKU-compatible update path. */
   updateProduct(update: MajikProductUpdate<TType, TAttributes>): this {
     return this.update(update);
   }
