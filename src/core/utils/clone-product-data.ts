@@ -37,7 +37,7 @@ function moneyProjection(value: MajikMoney, fieldName: string): Record<string, s
     code.length === 0 ||
     code.trim() !== code ||
     typeof amount !== "string" ||
-    !/^-?\\d+$/.test(amount)
+    !/^-?\d+$/.test(amount)
   ) {
     throw new TypeError(fieldName + " must contain a valid finite MajikMoney amount and currency.");
   }
