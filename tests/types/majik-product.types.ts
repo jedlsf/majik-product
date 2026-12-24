@@ -7,7 +7,8 @@ import {
   type ProductAttributes,
   type ProductId,
   type ProductMetadata,
-  type ProductType
+  type ProductType,
+  type ProductSettings
 } from "../../src/index.js";
 import type { MajikSKUCapability } from "@thezelijah/majik-sku/capabilities";
 
@@ -37,7 +38,7 @@ const typedProduct = createMajikProduct({
 
 const expectedCustomType: "seminar" = typedProduct.type;
 const expectedCustomAttribute: number = typedProduct.metadata.attributes.seats;
-const asSKU: MajikSKU<ProductMetadata<"seminar">, never, ProductId> = typedProduct;
+const asSKU: MajikSKU<ProductMetadata<"seminar", typeof typedProduct.metadata.attributes>, ProductSettings, ProductId> = typedProduct;
 const explicitProduct: MajikProduct<"seminar", ProductId> = typedProduct;
 const acceptedAttributes: ProductAttributes = {
   nested: [null, true, 10, "value", { enabled: false }]
