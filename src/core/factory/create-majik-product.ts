@@ -7,7 +7,6 @@ import {
 import type {
   MajikSKUCapability
 } from "@thezelijah/majik-sku/capabilities";
-import type { MajikSKUInit } from "@thezelijah/majik-sku/majik-sku";
 import type {
   CreateMajikProductInput,
   MajikProductInit,
@@ -45,7 +44,7 @@ function readCapabilities<TCapability extends MajikSKUCapability>(
  * defaults. The supplied ID is retained; this factory never allocates IDs.
  */
 export function createMajikProduct<
-  TType extends string = string,
+  const TType extends string = string,
   TId extends string = ProductId,
   TAttributes extends ProductAttributes = ProductAttributes,
   TCapability extends MajikSKUCapability = MajikSKUCapability
