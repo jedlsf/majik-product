@@ -92,15 +92,20 @@ describe("MajikProduct Phase 1 foundation", () => {
 
   it("rejects mixed-currency product prices through metadata updates", () => {
     const product = createProductFixture();
-    product.setPricing({
-      basePrice: MajikMoney.fromMajor(2500, "PHP"),
-      compareAtPrice: MajikMoney.fromMajor(3000, "PHP")
+    product.setCosting({
+      components: [{
+        id: "materials",
+        name: "Materials",
+        unitCost: MajikMoney.fromMajor(500, "PHP"),
+        quantity: 1
+      }]
     });
 
     expect(() => product.updateMetadata({
       pricing: { basePrice: MajikMoney.fromMajor(10, "USD") }
     })).toThrow();
     expect(product.metadata.pricing.basePrice.currency.code).toBe("PHP");
+    expect(product.metadata.costing.components[0]?.unitCost.currency.code).toBe("PHP");
   });
 
   it("updates typed product attributes without replacing unrelated metadata", () => {
