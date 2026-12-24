@@ -25,7 +25,8 @@ import type {
   ProductSettings
 } from "./contracts/product-domain.js";
 import { validateProduct } from "./validation/product-validation.js";
-import { assertSafeDataGraph, createSafeDataProjection } from "@thezelijah/majik-sku";
+import { createSafeDataProjection } from "@thezelijah/majik-sku";
+import { cloneProductData } from "./utils/clone-product-data.js";
 
 /**
  * Product-domain extension of MajikSKU.
@@ -107,8 +108,8 @@ export class MajikProduct<
 
   /** Replace the pricing configuration after validating the complete next state. */
   setPricing(pricing: ProductPricing): this {
-    assertSafeDataGraph(pricing, "product pricing");
-    return this.updateMetadata({ pricing } as Partial<ProductMetadata<TType, TAttributes>>);
+    const copied = cloneProductData(pricing);
+    return this.updateMetadata({ pricing: copied } as Partial<ProductMetadata<TType, TAttributes>>);
   }
 
   /** Update the base price while retaining comparison price and existing tiers. */
@@ -128,7 +129,7 @@ export class MajikProduct<
   /** Set a family grouping identifier, or clear it when omitted. */
   setFamilyId(familyId?: string): this {
     this.assertValid();
-    const metadata = { ...this.metadata };
+    const metadata = cloneProductData(this.metadata);
     if (familyId === undefined) {
       delete (metadata as { familyId?: string }).familyId;
     } else {
@@ -139,20 +140,20 @@ export class MajikProduct<
 
   /** Replace product costing configuration without calculating derived values. */
   setCosting(costing: ProductCosting): this {
-    assertSafeDataGraph(costing, "product costing");
-    return this.updateMetadata({ costing } as Partial<ProductMetadata<TType, TAttributes>>);
+    const copied = cloneProductData(costing);
+    return this.updateMetadata({ costing: copied } as Partial<ProductMetadata<TType, TAttributes>>);
   }
 
   /** Replace the product's tracked or untracked inventory policy. */
   setInventory(inventory: ProductInventory): this {
-    assertSafeDataGraph(inventory, "product inventory");
-    return this.updateMetadata({ inventory } as Partial<ProductMetadata<TType, TAttributes>>);
+    const copied = cloneProductData(inventory);
+    return this.updateMetadata({ inventory: copied } as Partial<ProductMetadata<TType, TAttributes>>);
   }
 
   /** Replace sales forecasts and supply plans as distinct planning collections. */
   setPlanning(planning: ProductPlanning): this {
-    assertSafeDataGraph(planning, "product planning");
-    return this.updateMetadata({ planning } as Partial<ProductMetadata<TType, TAttributes>>);
+    const copied = cloneProductData(planning);
+    return this.updateMetadata({ planning: copied } as Partial<ProductMetadata<TType, TAttributes>>);
   }
 
   /** Apply a typed, shallow product update using MajikSKU's atomic rollback path. */
