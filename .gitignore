@@ -1,5 +1,8 @@
 dist/
 node_modules/
-demo/
-.eslintignore
+coverage/
 *.log
+*.tsbuildinfo
+.env
+.env.*
+!.env.example
