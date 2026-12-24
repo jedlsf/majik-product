@@ -48,6 +48,8 @@ export class MajikProduct<
 
   constructor(init: MajikProductInit<TType, TId, TAttributes, TCapability>) {
     super(init as MajikSKUInit<ProductMetadata<TType, TAttributes>, ProductSettings, TId>);
+    this.metadata = cloneProductData(this.metadata);
+    this.settings = cloneProductData(this.settings);
     this.capabilities = new MajikSKUCapabilityRegistry<TCapability>();
 
     let capabilitiesValue: unknown;
@@ -96,6 +98,7 @@ export class MajikProduct<
   override update(update: MajikProductUpdate<TType, TAttributes>): this {
     return super.update(cloneProductData(update));
   }
+
   /** Product base unit price, backed by MajikMoney. */
   get price(): MajikMoney {
     return this.metadata.pricing.basePrice;
