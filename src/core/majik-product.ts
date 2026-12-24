@@ -25,7 +25,6 @@ import type {
   ProductSettings
 } from "./contracts/product-domain.js";
 import { validateProduct } from "./validation/product-validation.js";
-import { createSafeDataProjection } from "@thezelijah/majik-sku";
 import { cloneProductData } from "./utils/clone-product-data.js";
 
 /**
@@ -132,7 +131,7 @@ export class MajikProduct<
 
   /** Replace the typed JSON attribute object with a safe detached projection. */
   setAttributes(attributes: TAttributes): this {
-    const copied = createSafeDataProjection(attributes, "product attributes") as TAttributes;
+    const copied = cloneProductData(attributes);
     return this.updateMetadata({ attributes: copied } as Partial<ProductMetadata<TType, TAttributes>>);
   }
 
