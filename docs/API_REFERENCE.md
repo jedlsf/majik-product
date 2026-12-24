@@ -22,7 +22,7 @@ MajikSKU<
 >
 ```
 
-The class inherits common identity, name, slug, category, SKU code, description, photos, timestamps, status, visibility, restrictions, validation, safe shallow updates with rollback, and the MajikSKU base JSON projection.
+The class inherits common identity, name, slug, category, SKU code, description, photos, timestamps, status, visibility, restrictions, base validation, and the MajikSKU base JSON projection. Its update override preserves MajikSKU's shallow-merge, validation, timestamp, and rollback contract while using a MajikMoney-aware bounded data projection; MajikSKU's generic JSON walker cannot inspect Decimal internals inside live Money instances.
 
 The generic parameters preserve:
 
@@ -61,7 +61,7 @@ The runtime capability registry is not included in product metadata or the inher
 | `validateSelf()` | Combine inherited SKU validation and product-specific validation |
 | `assertValid()` | Inherited throwing validation entry point |
 
-Nested metadata objects are replaced rather than recursively merged. A rejected update leaves the previous state intact through MajikSKU's rollback behavior.
+Nested metadata objects are replaced rather than recursively merged. A rejected update leaves the previous state intact through the MajikSKU-compatible rollback behavior implemented at the product boundary.
 
 ## Factory
 
