@@ -126,9 +126,9 @@ export function createMajikProduct<
     ...(safeInput.system === undefined ? {} : { system: cloneProductData(safeInput.system) })
   };
 
-  const capabilities = readCapabilities<TCapability>(input.capabilities);
+  const capabilities = readCapabilitiesFromInput<TCapability>(input);
   const init: MajikProductInit<TType, TId, TAttributes, TCapability> = {
-    id: input.id,
+    id: safeInput.id,
     name: safeInput.name,
     metadata,
     settings,
