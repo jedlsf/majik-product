@@ -1,0 +1,401 @@
+import { MajikMoney } from "@thezelijah/majik-money";
+import {
+  MAJIK_PRODUCT_LIMITS,
+  ProductStatus,
+  ProductVisibility
+} from "../constants/product.js";
+import type {
+  ProductCostComponent,
+  ProductInventory,
+  ProductMetadata,
+  ProductPriceTier,
+  ProductSettings
+} from "../contracts/product-domain.js";
+import { isValidProductMonth } from "../utils/months.js";
+import { isNonNegativeSafeInteger, isPositiveSafeInteger } from "../utils/quantities.js";
+import {
+  MajikSKUValidationResult,
+  type MajikSKUValidationIssue
+} from "@thezelijah/majik-sku/majik-sku";
+import { assertSafeDataGraph, isPlainRecord } from "@thezelijah/majik-sku";
+
+/** Stable machine-readable validation codes owned by MajikProduct. */
+export const MAJIK_PRODUCT_VALIDATION_CODES = Object.freeze({
+  metadataInvalid: "majik-product.metadata.invalid",
+  familyIdInvalid: "majik-product.metadata.family_id.invalid",
+  attributesInvalid: "majik-product.metadata.attributes.invalid",
+  pricingInvalid: "majik-product.pricing.invalid",
+  basePriceInvalid: "majik-product.pricing.base_price.invalid",
+  compareAtPriceInvalid: "majik-product.pricing.compare_at_price.invalid",
+  priceTierInvalid: "majik-product.pricing.tier.invalid",
+  priceTierDuplicate: "majik-product.pricing.tier.duplicate",
+  priceTierOrder: "majik-product.pricing.tier.order",
+  moneyCurrencyMismatch: "majik-product.money.currency_mismatch",
+  costingInvalid: "majik-product.costing.invalid",
+  costComponentInvalid: "majik-product.costing.component.invalid",
+  costComponentDuplicate: "majik-product.costing.component.duplicate",
+  inventoryInvalid: "majik-product.inventory.invalid",
+  planningInvalid: "majik-product.planning.invalid",
+  salesForecastInvalid: "majik-product.planning.sales_forecast.invalid",
+  salesForecastDuplicate: "majik-product.planning.sales_forecast.duplicate",
+  supplyPlanInvalid: "majik-product.planning.supply_plan.invalid",
+  supplyPlanDuplicate: "majik-product.planning.supply_plan.duplicate",
+  statusInvalid: "majik-product.settings.status.invalid",
+  visibilityInvalid: "majik-product.settings.visibility.invalid",
+  limitExceeded: "majik-product.limit.exceeded"
+} as const);
+
+export type MajikProductValidationCode =
+  (typeof MAJIK_PRODUCT_VALIDATION_CODES)[keyof typeof MAJIK_PRODUCT_VALIDATION_CODES];
+
+type IssueInput = {
+  readonly code: MajikProductValidationCode;
+  readonly field: string;
+  readonly message: string;
+};
+
+function addIssue(issues: IssueInput[], issue: IssueInput): void {
+  if (issues.length < 200) issues.push(issue);
+}
+
+function readOwnValue(record: object, key: string): unknown {
+  try {
+    const descriptor = Object.getOwnPropertyDescriptor(record, key);
+    if (descriptor === undefined) return undefined;
+    return "value" in descriptor ? descriptor.value : Symbol.for("majik-product.unreadable");
+  } catch {
+    return Symbol.for("majik-product.unreadable");
+  }
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return isPlainRecord(value);
+}
+
+function moneyCurrency(value: unknown): string | undefined {
+  if (!(value instanceof MajikMoney)) return undefined;
+  try {
+    const json = value.toJSON();
+    if (typeof json.amount !== "string" || !/^-?\d+$/.test(json.amount)) return undefined;
+    if (typeof json.currency !== "string" || json.currency.length === 0) return undefined;
+    return value.currency.code === json.currency ? json.currency : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+function validateMoney(
+  value: unknown,
+  field: string,
+  currency: string | undefined,
+  issues: IssueInput[]
+): void {
+  const valueCurrency = moneyCurrency(value);
+  if (valueCurrency === undefined) {
+    addIssue(issues, {
+      code: field === "metadata.pricing.basePrice"
+        ? MAJIK_PRODUCT_VALIDATION_CODES.basePriceInvalid
+        : MAJIK_PRODUCT_VALIDATION_CODES.costComponentInvalid,
+      field,
+      message: "must be a valid MajikMoney instance."
+    });
+    return;
+  }
+  if (currency !== undefined && valueCurrency !== currency) {
+    addIssue(issues, {
+      code: MAJIK_PRODUCT_VALIDATION_CODES.moneyCurrencyMismatch,
+      field,
+      message: "must use the product base-price currency (" + currency + ")."
+    });
+  }
+  try {
+    if (value instanceof MajikMoney && value.isNegative()) {
+      addIssue(issues, {
+        code: field === "metadata.pricing.basePrice"
+          ? MAJIK_PRODUCT_VALIDATION_CODES.basePriceInvalid
+          : MAJIK_PRODUCT_VALIDATION_CODES.costComponentInvalid,
+        field,
+        message: "must not be negative."
+      });
+    }
+  } catch {
+    addIssue(issues, {
+      code: MAJIK_PRODUCT_VALIDATION_CODES.basePriceInvalid,
+      field,
+      message: "could not be inspected safely."
+    });
+  }
+}
+
+function validatePriceTiers(
+  tiersValue: unknown,
+  currency: string,
+  issues: IssueInput[]
+): void {
+  if (tiersValue === undefined) return;
+  if (!Array.isArray(tiersValue)) {
+    addIssue(issues, { code: MAJIK_PRODUCT_VALIDATION_CODES.pricingInvalid, field: "metadata.pricing.tiers", message: "must be an array." });
+    return;
+  }
+  if (tiersValue.length > MAJIK_PRODUCT_LIMITS.priceTiers) {
+    addIssue(issues, { code: MAJIK_PRODUCT_VALIDATION_CODES.limitExceeded, field: "metadata.pricing.tiers", message: "exceeds the maximum of " + MAJIK_PRODUCT_LIMITS.priceTiers + " entries." });
+    return;
+  }
+  const seen = new Set<number>();
+  let previous = 0;
+  for (let index = 0; index < tiersValue.length; index += 1) {
+    const tier = readOwnValue(tiersValue, String(index));
+    if (!isRecord(tier)) {
+      addIssue(issues, { code: MAJIK_PRODUCT_VALIDATION_CODES.priceTierInvalid, field: "metadata.pricing.tiers[" + index + "]", message: "must be a plain object." });
+      continue;
+    }
+    const minimumQuantity = readOwnValue(tier, "minimumQuantity");
+    const unitPrice = readOwnValue(tier, "unitPrice");
+    if (!isPositiveSafeInteger(minimumQuantity)) {
+      addIssue(issues, { code: MAJIK_PRODUCT_VALIDATION_CODES.priceTierInvalid, field: "metadata.pricing.tiers[" + index + "].minimumQuantity", message: "must be a positive safe integer." });
+    } else {
+      if (seen.has(minimumQuantity)) {
+        addIssue(issues, { code: MAJIK_PRODUCT_VALIDATION_CODES.priceTierDuplicate, field: "metadata.pricing.tiers[" + index + "].minimumQuantity", message: "must be unique." });
+      }
+      if (minimumQuantity <= previous) {
+        addIssue(issues, { code: MAJIK_PRODUCT_VALIDATION_CODES.priceTierOrder, field: "metadata.pricing.tiers[" + index + "].minimumQuantity", message: "tiers must be sorted by ascending minimum quantity." });
+      }
+      seen.add(minimumQuantity);
+      previous = minimumQuantity;
+    }
+    validateMoney(unitPrice, "metadata.pricing.tiers[" + index + "].unitPrice", currency, issues);
+  }
+}
+
+function validateCosting(
+  costingValue: unknown,
+  currency: string,
+  issues: IssueInput[]
+): void {
+  if (!isRecord(costingValue)) {
+    addIssue(issues, { code: MAJIK_PRODUCT_VALIDATION_CODES.costingInvalid, field: "metadata.costing", message: "must be a plain object." });
+    return;
+  }
+  const components = readOwnValue(costingValue, "components");
+  if (!Array.isArray(components)) {
+    addIssue(issues, { code: MAJIK_PRODUCT_VALIDATION_CODES.costingInvalid, field: "metadata.costing.components", message: "must be an array." });
+    return;
+  }
+  if (components.length > MAJIK_PRODUCT_LIMITS.costComponents) {
+    addIssue(issues, { code: MAJIK_PRODUCT_VALIDATION_CODES.limitExceeded, field: "metadata.costing.components", message: "exceeds the maximum of " + MAJIK_PRODUCT_LIMITS.costComponents + " entries." });
+    return;
+  }
+  const seen = new Set<string>();
+  for (let index = 0; index < components.length; index += 1) {
+    const component = readOwnValue(components, String(index));
+    const field = "metadata.costing.components[" + index + "]";
+    if (!isRecord(component)) {
+      addIssue(issues, { code: MAJIK_PRODUCT_VALIDATION_CODES.costComponentInvalid, field, message: "must be a plain object." });
+      continue;
+    }
+    const id = readOwnValue(component, "id");
+    const name = readOwnValue(component, "name");
+    const quantity = readOwnValue(component, "quantity");
+    if (typeof id !== "string" || id.trim().length === 0 || id.trim() !== id) {
+      addIssue(issues, { code: MAJIK_PRODUCT_VALIDATION_CODES.costComponentInvalid, field: field + ".id", message: "must be a non-empty trimmed string." });
+    } else if (seen.has(id)) {
+      addIssue(issues, { code: MAJIK_PRODUCT_VALIDATION_CODES.costComponentDuplicate, field: field + ".id", message: "must be unique within the product." });
+    } else {
+      seen.add(id);
+    }
+    if (typeof name !== "string" || name.trim().length === 0) {
+      addIssue(issues, { code: MAJIK_PRODUCT_VALIDATION_CODES.costComponentInvalid, field: field + ".name", message: "must be a non-empty string." });
+    }
+    if (typeof quantity !== "number" || !Number.isFinite(quantity) || quantity <= 0) {
+      addIssue(issues, { code: MAJIK_PRODUCT_VALIDATION_CODES.costComponentInvalid, field: field + ".quantity", message: "must be a positive finite number." });
+    }
+    validateMoney(readOwnValue(component, "unitCost"), field + ".unitCost", currency, issues);
+    const unit = readOwnValue(component, "unit");
+    if (unit !== undefined && (typeof unit !== "string" || unit.trim().length === 0)) {
+      addIssue(issues, { code: MAJIK_PRODUCT_VALIDATION_CODES.costComponentInvalid, field: field + ".unit", message: "must be a non-empty string when provided." });
+    }
+  }
+}
+
+function validateInventory(inventoryValue: unknown, issues: IssueInput[]): void {
+  if (!isRecord(inventoryValue)) {
+    addIssue(issues, { code: MAJIK_PRODUCT_VALIDATION_CODES.inventoryInvalid, field: "metadata.inventory", message: "must be a plain object." });
+    return;
+  }
+  const tracking = readOwnValue(inventoryValue, "tracking");
+  if (tracking === "untracked") return;
+  if (tracking !== "tracked") {
+    addIssue(issues, { code: MAJIK_PRODUCT_VALIDATION_CODES.inventoryInvalid, field: "metadata.inventory.tracking", message: "must be 'tracked' or 'untracked'." });
+    return;
+  }
+  const onHand = readOwnValue(inventoryValue, "onHand");
+  const reserved = readOwnValue(inventoryValue, "reserved");
+  const allowBackorder = readOwnValue(inventoryValue, "allowBackorder");
+  if (!isNonNegativeSafeInteger(onHand)) {
+    addIssue(issues, { code: MAJIK_PRODUCT_VALIDATION_CODES.inventoryInvalid, field: "metadata.inventory.onHand", message: "must be a non-negative safe integer." });
+  }
+  if (!isNonNegativeSafeInteger(reserved)) {
+    addIssue(issues, { code: MAJIK_PRODUCT_VALIDATION_CODES.inventoryInvalid, field: "metadata.inventory.reserved", message: "must be a non-negative safe integer." });
+  }
+  if (typeof allowBackorder !== "boolean") {
+    addIssue(issues, { code: MAJIK_PRODUCT_VALIDATION_CODES.inventoryInvalid, field: "metadata.inventory.allowBackorder", message: "must be a boolean." });
+  }
+  const backorderLimit = readOwnValue(inventoryValue, "backorderLimit");
+  if (backorderLimit !== undefined && !isPositiveSafeInteger(backorderLimit)) {
+    addIssue(issues, { code: MAJIK_PRODUCT_VALIDATION_CODES.inventoryInvalid, field: "metadata.inventory.backorderLimit", message: "must be a positive safe integer when provided." });
+  }
+  if (isNonNegativeSafeInteger(onHand) && isNonNegativeSafeInteger(reserved)) {
+    const backordered = Math.max(0, reserved - onHand);
+    if (backordered > 0 && allowBackorder === false) {
+      addIssue(issues, { code: MAJIK_PRODUCT_VALIDATION_CODES.inventoryInvalid, field: "metadata.inventory.reserved", message: "cannot exceed on-hand stock when backorders are disabled." });
+    }
+    if (backordered > 0 && isPositiveSafeInteger(backorderLimit) && backordered > backorderLimit) {
+      addIssue(issues, { code: MAJIK_PRODUCT_VALIDATION_CODES.inventoryInvalid, field: "metadata.inventory.backorderLimit", message: "must cover the current backordered quantity." });
+    }
+  }
+}
+
+function validatePlanning(planningValue: unknown, currency: string, issues: IssueInput[]): void {
+  if (!isRecord(planningValue)) {
+    addIssue(issues, { code: MAJIK_PRODUCT_VALIDATION_CODES.planningInvalid, field: "metadata.planning", message: "must be a plain object." });
+    return;
+  }
+  const sales = readOwnValue(planningValue, "salesForecasts");
+  const supply = readOwnValue(planningValue, "supplyPlans");
+  if (!Array.isArray(sales)) {
+    addIssue(issues, { code: MAJIK_PRODUCT_VALIDATION_CODES.planningInvalid, field: "metadata.planning.salesForecasts", message: "must be an array." });
+  } else if (sales.length > MAJIK_PRODUCT_LIMITS.salesForecasts) {
+    addIssue(issues, { code: MAJIK_PRODUCT_VALIDATION_CODES.limitExceeded, field: "metadata.planning.salesForecasts", message: "exceeds the maximum of " + MAJIK_PRODUCT_LIMITS.salesForecasts + " entries." });
+  } else {
+    const seen = new Set<string>();
+    for (let index = 0; index < sales.length; index += 1) {
+      const entry = readOwnValue(sales, String(index));
+      const field = "metadata.planning.salesForecasts[" + index + "]";
+      if (!isRecord(entry)) {
+        addIssue(issues, { code: MAJIK_PRODUCT_VALIDATION_CODES.salesForecastInvalid, field, message: "must be a plain object." });
+        continue;
+      }
+      const month = readOwnValue(entry, "month");
+      const units = readOwnValue(entry, "expectedUnits");
+      if (!isValidProductMonth(month)) {
+        addIssue(issues, { code: MAJIK_PRODUCT_VALIDATION_CODES.salesForecastInvalid, field: field + ".month", message: "must be a canonical YYYY-MM month." });
+      } else if (seen.has(month)) {
+        addIssue(issues, { code: MAJIK_PRODUCT_VALIDATION_CODES.salesForecastDuplicate, field: field + ".month", message: "must be unique within sales forecasts." });
+      } else {
+        seen.add(month);
+      }
+      if (typeof units !== "number" || !Number.isFinite(units) || units < 0) {
+        addIssue(issues, { code: MAJIK_PRODUCT_VALIDATION_CODES.salesForecastInvalid, field: field + ".expectedUnits", message: "must be a non-negative finite number." });
+      }
+      const averageSellingPrice = readOwnValue(entry, "averageSellingPrice");
+      if (averageSellingPrice !== undefined) validateMoney(averageSellingPrice, field + ".averageSellingPrice", currency, issues);
+    }
+  }
+  if (!Array.isArray(supply)) {
+    addIssue(issues, { code: MAJIK_PRODUCT_VALIDATION_CODES.planningInvalid, field: "metadata.planning.supplyPlans", message: "must be an array." });
+  } else if (supply.length > MAJIK_PRODUCT_LIMITS.supplyPlans) {
+    addIssue(issues, { code: MAJIK_PRODUCT_VALIDATION_CODES.limitExceeded, field: "metadata.planning.supplyPlans", message: "exceeds the maximum of " + MAJIK_PRODUCT_LIMITS.supplyPlans + " entries." });
+  } else {
+    const seen = new Set<string>();
+    for (let index = 0; index < supply.length; index += 1) {
+      const entry = readOwnValue(supply, String(index));
+      const field = "metadata.planning.supplyPlans[" + index + "]";
+      if (!isRecord(entry)) {
+        addIssue(issues, { code: MAJIK_PRODUCT_VALIDATION_CODES.supplyPlanInvalid, field, message: "must be a plain object." });
+        continue;
+      }
+      const month = readOwnValue(entry, "month");
+      const units = readOwnValue(entry, "plannedUnits");
+      if (!isValidProductMonth(month)) {
+        addIssue(issues, { code: MAJIK_PRODUCT_VALIDATION_CODES.supplyPlanInvalid, field: field + ".month", message: "must be a canonical YYYY-MM month." });
+      } else if (seen.has(month)) {
+        addIssue(issues, { code: MAJIK_PRODUCT_VALIDATION_CODES.supplyPlanDuplicate, field: field + ".month", message: "must be unique within supply plans." });
+      } else {
+        seen.add(month);
+      }
+      if (typeof units !== "number" || !Number.isFinite(units) || units < 0) {
+        addIssue(issues, { code: MAJIK_PRODUCT_VALIDATION_CODES.supplyPlanInvalid, field: field + ".plannedUnits", message: "must be a non-negative finite number." });
+      }
+    }
+  }
+}
+
+/** Validate product-owned metadata and settings without invoking data getters. */
+export function validateProduct(
+  metadataValue: unknown,
+  settingsValue: unknown
+): MajikSKUValidationResult {
+  const issues: IssueInput[] = [];
+  if (!isRecord(metadataValue)) {
+    addIssue(issues, { code: MAJIK_PRODUCT_VALIDATION_CODES.metadataInvalid, field: "metadata", message: "must be a plain object." });
+    return new MajikSKUValidationResult(issues);
+  }
+
+  try {
+    assertSafeDataGraph(metadataValue, "product metadata");
+  } catch (error) {
+    addIssue(issues, {
+      code: MAJIK_PRODUCT_VALIDATION_CODES.attributesInvalid,
+      field: "metadata",
+      message: error instanceof Error ? error.message : "contains unsafe product data."
+    });
+  }
+
+  const familyId = readOwnValue(metadataValue, "familyId");
+  if (familyId !== undefined && (typeof familyId !== "string" || familyId.trim().length === 0 || familyId.trim() !== familyId)) {
+    addIssue(issues, { code: MAJIK_PRODUCT_VALIDATION_CODES.familyIdInvalid, field: "metadata.familyId", message: "must be a non-empty trimmed string when provided." });
+  }
+  const attributes = readOwnValue(metadataValue, "attributes");
+  if (!isRecord(attributes)) {
+    addIssue(issues, { code: MAJIK_PRODUCT_VALIDATION_CODES.attributesInvalid, field: "metadata.attributes", message: "must be a plain JSON object." });
+  } else {
+    try {
+      assertSafeDataGraph(attributes, "product attributes");
+    } catch (error) {
+      addIssue(issues, {
+        code: MAJIK_PRODUCT_VALIDATION_CODES.attributesInvalid,
+        field: "metadata.attributes",
+        message: error instanceof Error ? error.message : "must contain bounded JSON-compatible data."
+      });
+    }
+  }
+
+  const pricing = readOwnValue(metadataValue, "pricing");
+  if (!isRecord(pricing)) {
+    addIssue(issues, { code: MAJIK_PRODUCT_VALIDATION_CODES.pricingInvalid, field: "metadata.pricing", message: "must be a plain object." });
+  }
+  const basePrice = isRecord(pricing) ? readOwnValue(pricing, "basePrice") : undefined;
+  const baseCurrency = moneyCurrency(basePrice);
+  validateMoney(basePrice, "metadata.pricing.basePrice", undefined, issues);
+  if (isRecord(pricing)) {
+    const compareAtPrice = readOwnValue(pricing, "compareAtPrice");
+    if (compareAtPrice !== undefined) validateMoney(compareAtPrice, "metadata.pricing.compareAtPrice", baseCurrency, issues);
+    validatePriceTiers(readOwnValue(pricing, "tiers"), baseCurrency ?? "", issues);
+  }
+
+  validateCosting(readOwnValue(metadataValue, "costing"), baseCurrency ?? "", issues);
+  validateInventory(readOwnValue(metadataValue, "inventory"), issues);
+  validatePlanning(readOwnValue(metadataValue, "planning"), baseCurrency ?? "", issues);
+
+  if (!isRecord(settingsValue)) {
+    addIssue(issues, { code: MAJIK_PRODUCT_VALIDATION_CODES.metadataInvalid, field: "settings", message: "must be a plain object." });
+  } else {
+    const status = readOwnValue(settingsValue, "status");
+    const visibility = readOwnValue(settingsValue, "visibility");
+    if (!Object.values(ProductStatus).includes(status as ProductStatus)) {
+      addIssue(issues, { code: MAJIK_PRODUCT_VALIDATION_CODES.statusInvalid, field: "settings.status", message: "must be a supported product status." });
+    }
+    if (!Object.values(ProductVisibility).includes(visibility as ProductVisibility)) {
+      addIssue(issues, { code: MAJIK_PRODUCT_VALIDATION_CODES.visibilityInvalid, field: "settings.visibility", message: "must be a supported product visibility." });
+    }
+  }
+
+  return new MajikSKUValidationResult(issues);
+}
+
+/** Public wrapper type useful to keep the validator contract discoverable. */
+export type ProductValidationMetadata = ProductMetadata<string>;
+export type ProductValidationSettings = ProductSettings;
+export type ProductValidationPriceTier = ProductPriceTier;
+export type ProductValidationCostComponent = ProductCostComponent;
+export type ProductValidationInventory = ProductInventory;
