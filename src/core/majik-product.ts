@@ -7,6 +7,7 @@ import type {
   MajikSKUBaseJSON,
   MajikSKUInit
 } from "@thezelijah/majik-sku/majik-sku";
+import { MajikSKUCapabilityRegistry } from "@thezelijah/majik-sku/capabilities";
 import type { MajikSKUCapability } from "@thezelijah/majik-sku/capabilities";
 import {
   isNonEmptyString,
@@ -15,7 +16,7 @@ import {
   MAJIK_SKU_SECURITY_LIMITS,
   slugify
 } from "@thezelijah/majik-sku";
-import { ProductType } from "./constants/product.js";
+import { MAJIK_PRODUCT_LIMITS, ProductType } from "./constants/product.js";
 import type { ProductId } from "./types/product-id.js";
 import type { ProductAttributes } from "./types/product-attributes.js";
 import type {
@@ -157,13 +158,13 @@ export class MajikProduct<
   override readonly __type = "MajikProduct";
 
   /** Runtime-only capabilities; they are intentionally not part of product JSON. */
-  readonly capabilities: import("@thezelijah/majik-sku/capabilities").MajikSKUCapabilityRegistry<TCapability>;
+  readonly capabilities: MajikSKUCapabilityRegistry<TCapability>;
 
   constructor(init: ProductInit<TType, TId, TAttributes, TCapability>) {
     super(createMajikSKUCompatibleInit(init));
     this.metadata = cloneProductData(readInitValue(init, "metadata")) as ProductMetadata<TType, TAttributes>;
     this.settings = cloneProductData(readInitValue(init, "settings")) as ProductSettings;
-    this.capabilities = new (requireCapabilityRegistry())<TCapability>();
+    this.capabilities = new MajikSKUCapabilityRegistry<TCapability>();
 
     const capabilitiesValue = (() => {
       try {
