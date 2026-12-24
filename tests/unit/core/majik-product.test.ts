@@ -228,6 +228,26 @@ describe("MajikProduct Phase 1 foundation", () => {
     expect(product.toBaseJSON()).not.toHaveProperty("capabilities");
   });
 
+  it("rejects factory accessors without invoking user getters", () => {
+    let getterCalls = 0;
+    const input = {
+      id: "product-getter-input",
+      name: "Getter Input",
+      category: "Examples",
+      type: ProductType.OTHER
+    } as Record<string, unknown>;
+    Object.defineProperty(input, "price", {
+      enumerable: true,
+      get() {
+        getterCalls += 1;
+        return MajikMoney.fromMajor(10, "PHP");
+      }
+    });
+
+    expect(() => createMajikProduct(input as never)).toThrow();
+    expect(getterCalls).toBe(0);
+  });
+
   it("rejects duplicate capability keys during initialization", () => {
     const capability: InventoryCapability = {
       key: "majik.product.inventory",
