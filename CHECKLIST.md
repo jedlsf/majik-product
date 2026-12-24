@@ -6,11 +6,11 @@ This checklist tracks the approved V2 rewrite. Do not mark work complete until t
 
 - [ ] One MajikProduct represents one independently sellable SKU/offer.
 - [ ] Related products can share familyId; no parent/embedded variant aggregate is introduced in V1.
-- [ ] MajikProduct extends MajikSKU directly.
-- [ ] Shared SKU functionality is inherited rather than copied.
-- [ ] MajikMoney is the only monetary abstraction.
-- [ ] Physical, digital, service, ticket, bundle, subscription, other, and custom product types are supported.
-- [ ] Legacy 1.x compatibility is not implemented.
+- [x] MajikProduct extends MajikSKU directly.
+- [x] Shared SKU functionality is inherited rather than copied.
+- [x] MajikMoney is the only monetary abstraction.
+- [x] Physical, digital, service, ticket, bundle, subscription, other, and custom product types are supported.
+- [x] Legacy 1.x compatibility is not implemented.
 
 ## Package foundation
 
@@ -35,15 +35,23 @@ This checklist tracks the approved V2 rewrite. Do not mark work complete until t
 
 ## MajikSKU integration
 
-- [ ] Product metadata extends MajikSKUBaseMetadata.
-- [ ] Product settings extend MajikSKUSettings.
-- [ ] Product IDs are caller supplied.
-- [ ] Name, slug, category, SKU, descriptions, photos, timestamps, lifecycle, visibility, and restrictions use inherited functionality.
-- [ ] Product validation composes super.validateSelf().
-- [ ] Product mutations validate candidate state before commit.
-- [ ] Failed updates roll back without partial mutation.
-- [ ] Optional product capabilities use the MajikSKU capability registry.
-- [ ] Runtime capability objects are excluded from product JSON.
+- [x] Product metadata extends MajikSKUBaseMetadata.
+- [x] Product settings extend MajikSKUSettings.
+- [x] Product IDs are caller supplied.
+- [x] Name, slug, category, SKU, descriptions, photos, timestamps, lifecycle, visibility, and restrictions use inherited functionality.
+- [x] Product validation composes super.validateSelf().
+- [x] Product mutations validate candidate state before commit.
+- [x] Failed updates roll back without partial mutation.
+- [x] Optional product capabilities use the MajikSKU capability registry.
+- [x] Runtime capability objects are excluded from product JSON.
+
+## Phase 1 contracts and foundation
+
+- [x] Product metadata contains typed attributes, pricing, costing, inventory, and separate planning structures.
+- [x] The product factory supplies draft/private, empty-costing, untracked-inventory, and empty-planning defaults.
+- [x] Product validation checks base-price currency consistency, duplicate cost IDs, tier thresholds, inventory invariants, and planning month uniqueness.
+- [x] Product replacement methods use inherited MajikSKU validation and rollback.
+- [ ] Phase 1 runtime/type suite has been executed successfully with lockfile-installed dependencies.
 
 ## Pricing and costing
 

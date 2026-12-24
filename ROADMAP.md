@@ -1,18 +1,20 @@
 # MajikProduct — Roadmap
 
+**Current state:** Phase 0 is merged. Phase 1 implementation is present in the current consolidated pull request; its exit checks remain pending verification against installed dependencies.
+
 This roadmap tracks the V2 rewrite. It is organized by independently reviewable capabilities rather than legacy file boundaries.
 
 ## Phase 0 — Architecture and foundation
 
 **Outcome:** A documented, strict, testable package baseline.
 
-- [ ] Approve the V2 design and implementation plan.
-- [ ] Establish strict NodeNext ESM TypeScript settings.
-- [ ] Configure Vitest and compile-time type test inclusion.
-- [ ] Replace the placeholder test script.
-- [ ] Add MajikSKU and MajikMoney dependencies.
-- [ ] Define root, focused, and utils package exports.
-- [ ] Create the src/core domain-oriented structure.
+- [x] Approve the V2 design and implementation plan.
+- [x] Establish strict NodeNext ESM TypeScript settings.
+- [x] Configure Vitest and compile-time type test inclusion.
+- [x] Replace the placeholder test script.
+- [x] Add MajikSKU and MajikMoney dependencies.
+- [x] Define root, focused, and utils package exports.
+- [x] Create the src/core domain-oriented structure.
 
 **Exit criteria:** npm run typecheck, npm test, and build run successfully. All planned public export paths resolve to the correct build targets.
 
@@ -20,15 +22,15 @@ This roadmap tracks the V2 rewrite. It is organized by independently reviewable 
 
 **Outcome:** A validated MajikProduct subclass.
 
-- [ ] Define product metadata, settings, initialization, and update contracts.
-- [ ] Define product IDs, built-in product types, statuses, visibility, and typed custom attributes.
-- [ ] Extend MajikSKU directly.
-- [ ] Inherit identity, descriptions, lifecycle, restrictions, timestamps, update/rollback, base validation, and base serialization.
-- [ ] Integrate the optional MajikSKU capability registry.
-- [ ] Implement the product factory and aliases.
-- [ ] Compose product validation with inherited validation.
+- [x] Define product metadata, settings, initialization, and update contracts.
+- [x] Define product IDs, built-in product types, statuses, visibility, and typed custom attributes.
+- [x] Extend MajikSKU directly.
+- [x] Inherit identity, descriptions, lifecycle, restrictions, timestamps, update/rollback, base validation, and base serialization.
+- [x] Integrate the optional MajikSKU capability registry.
+- [x] Implement the product factory and aliases.
+- [x] Compose product validation with inherited validation.
 
-**Exit criteria:** Runtime and type tests prove direct inheritance, custom generic preservation, correct defaults, invalid-state rejection, and atomic updates.
+**Exit criteria:** Runtime and type tests prove direct inheritance, custom generic preservation, correct defaults, invalid-state rejection, and atomic updates. The tests are added on the Phase 1 PR branch; successful execution against the lockfile-installed dependencies remains pending.
 
 ## Phase 2 — Pricing and costing
 

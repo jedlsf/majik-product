@@ -1,7 +1,12 @@
 /**
  * Focused public facade for the MajikProduct domain.
- *
- * Product classes, factories, contracts, and domain APIs are introduced in
- * their roadmap phases. Shared product helpers are available immediately.
+ * Internal src/core implementation paths are not supported package imports.
  */
+export * from "./core/constants/index.js";
+export * from "./core/types/index.js";
+export * from "./core/contracts/index.js";
+export * from "./core/validation/index.js";
+export * from "./core/capabilities/index.js";
+export * from "./core/majik-product.js";
+export * from "./core/factory/index.js";
 export * from "./core/utils/index.js";

@@ -36,7 +36,7 @@ Import dependency APIs only through their documented public entry points. Intern
 
 ## Dependency boundaries
 
-- Extend `MajikSKU<TMetadata, TSettings, TId>` directly. Do not duplicate its identity, description, metadata/settings base, lifecycle, restriction, validation, safe-data, shallow-update, or base-serialization behavior.
+- Extend `MajikSKU<TMetadata, TSettings, TId>` directly. Do not duplicate its identity, description, metadata/settings base, lifecycle, restriction, common validation, or base-serialization behavior. MajikSKU's generic safe-data walker is JSON-only, so MajikProduct must keep a MajikMoney-aware projection boundary and override the shallow update path while preserving MajikSKU's merge, validation, timestamp, and rollback semantics.
 - Use `MajikMoney` for every monetary value and monetary calculation. Do not introduce a custom money type or use native floating-point arithmetic for currency amounts.
 - Product code owns pricing, costing, inventory, planning, projections, product validation, and the product protocol.
 - Sales forecasts, supply plans, and inventory stock are separate concepts.
@@ -56,8 +56,9 @@ Import dependency APIs only through their documented public entry points. Intern
 
 ## Validation and data safety
 
-- Reuse MajikSKU's validation result, bounded data inspection, and safe serialization mechanisms where they apply.
-- Product validation must compose with `super.validateSelf()`.
+- Reuse MajikSKU's validation result and bounded data inspection through a product projection that represents each MajikMoney value as a safe DTO for base checks. Do not pass live Decimal internals into the generic MajikSKU JSON walker.
+- Product validation must compose with `super.validateSelf()` against the safe base projection.
+- Product updates must preserve MajikSKU's shallow merge, validation, timestamp, and rollback contract using the Money-aware product data boundary; do not call the base update implementation on live Money metadata.
 - Mutations must validate candidate next state before committing; failures must not leave partial changes.
 - Do not invoke untrusted getters when inspecting plain object input.
 - Validate monetary currency consistency against the product's base currency.
