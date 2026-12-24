@@ -5,6 +5,7 @@ import {
   assertProductMonth,
   createMajikProduct,
   createProduct,
+  MajikProduct,
   ProductStatus,
   ProductType,
   ProductVisibility
@@ -49,6 +50,21 @@ describe("MajikProduct Phase 1 foundation", () => {
     });
   });
 
+  it("detaches initial metadata and settings passed to direct construction", () => {
+    const source = createProductFixture();
+    const product = new MajikProduct({
+      id: "product-direct-construction",
+      name: "Directly Constructed Product",
+      metadata: source.metadata,
+      settings: source.settings
+    });
+
+    Object.assign(source.metadata, { attributes: { colour: "changed outside" } });
+    Object.assign(source.settings, { visibility: ProductVisibility.PUBLIC });
+
+    expect(product.metadata.attributes.colour).toBe("black");
+    expect(product.settings.visibility).toBe(ProductVisibility.PRIVATE);
+  });
   it("retains MajikSKU description, restriction, timestamps, and shallow update behavior", () => {
     const product = createProductFixture();
 
