@@ -359,6 +359,29 @@ export class MajikProduct<
     return this.updateMetadata({ attributes: copied } as Partial<ProductMetadata<TType, TAttributes>>);
   }
 
+  /**
+   * Replace the complete metadata state atomically. This is intentionally
+   * separate from updateMetadata(), whose contract is a shallow merge and
+   * therefore cannot remove an omitted optional property.
+   */
+  private replaceMetadataAtomically(
+    metadata: ProductMetadata<TType, TAttributes>
+  ): this {
+    assertSafeProductDataGraph(metadata, "product metadata");
+
+    const previousMetadata = this.metadata;
+    this.metadata = metadata;
+    try {
+      this.assertValid();
+    } catch (error) {
+      this.metadata = previousMetadata;
+      throw error;
+    }
+
+    this.updateTimestamp();
+    return this;
+  }
+
   /** Set a family grouping identifier, or clear it when omitted. */
   setFamilyId(familyId?: string): this {
     this.assertValid();
@@ -368,7 +391,7 @@ export class MajikProduct<
     } else {
       (metadata as { familyId?: string }).familyId = familyId;
     }
-    return this.updateMetadata(metadata);
+    return this.replaceMetadataAtomically(metadata);
   }
 
   /** Replace product costing configuration without calculating derived values. */
