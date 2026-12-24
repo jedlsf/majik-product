@@ -140,9 +140,15 @@ function createSafetyProjection(
  * value. Its internal Decimal implementation is represented as a plain money
  * DTO only for bounded graph inspection; the live instance is preserved.
  */
-export function assertSafeProductDataGraph(value: unknown, fieldName = "product data"): void {
+export function createSafeProductDataProjection(value: unknown, fieldName = "product data"): unknown {
   const projection = createSafetyProjection(value, fieldName, new WeakSet<object>(), 1);
   assertSafeDataGraph(projection, fieldName);
+  return projection;
+}
+
+/** Validate product-owned data while treating MajikMoney as an immutable domain value. */
+export function assertSafeProductDataGraph(value: unknown, fieldName = "product data"): void {
+  createSafeProductDataProjection(value, fieldName);
 }
 
 /** Validate and detach product-owned data while preserving MajikMoney instances. */
