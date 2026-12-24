@@ -95,7 +95,11 @@ function validateMoney(
     addIssue(issues, {
       code: field === "metadata.pricing.basePrice"
         ? MAJIK_PRODUCT_VALIDATION_CODES.basePriceInvalid
-        : MAJIK_PRODUCT_VALIDATION_CODES.costComponentInvalid,
+        : field === "metadata.pricing.compareAtPrice"
+          ? MAJIK_PRODUCT_VALIDATION_CODES.compareAtPriceInvalid
+          : field.includes(".tiers[")
+            ? MAJIK_PRODUCT_VALIDATION_CODES.priceTierInvalid
+            : MAJIK_PRODUCT_VALIDATION_CODES.costComponentInvalid,
       field,
       message: "must be a valid MajikMoney instance."
     });
@@ -109,11 +113,15 @@ function validateMoney(
     });
   }
   try {
-    if (value instanceof MajikMoney && value.isNegative()) {
+    if (value instanceof MajikMoney && MajikMoney.prototype.isNegative.call(value)) {
       addIssue(issues, {
         code: field === "metadata.pricing.basePrice"
           ? MAJIK_PRODUCT_VALIDATION_CODES.basePriceInvalid
-          : MAJIK_PRODUCT_VALIDATION_CODES.costComponentInvalid,
+          : field === "metadata.pricing.compareAtPrice"
+            ? MAJIK_PRODUCT_VALIDATION_CODES.compareAtPriceInvalid
+            : field.includes(".tiers[")
+              ? MAJIK_PRODUCT_VALIDATION_CODES.priceTierInvalid
+              : MAJIK_PRODUCT_VALIDATION_CODES.costComponentInvalid,
         field,
         message: "must not be negative."
       });
@@ -129,7 +137,7 @@ function validateMoney(
 
 function validatePriceTiers(
   tiersValue: unknown,
-  currency: string,
+  currency: string | undefined,
   issues: IssueInput[]
 ): void {
   if (tiersValue === undefined) return;
@@ -169,7 +177,7 @@ function validatePriceTiers(
 
 function validateCosting(
   costingValue: unknown,
-  currency: string,
+  currency: string | undefined,
   issues: IssueInput[]
 ): void {
   if (!isRecord(costingValue)) {
@@ -255,7 +263,7 @@ function validateInventory(inventoryValue: unknown, issues: IssueInput[]): void 
   }
 }
 
-function validatePlanning(planningValue: unknown, currency: string, issues: IssueInput[]): void {
+function validatePlanning(planningValue: unknown, currency: string | undefined, issues: IssueInput[]): void {
   if (!isRecord(planningValue)) {
     addIssue(issues, { code: MAJIK_PRODUCT_VALIDATION_CODES.planningInvalid, field: "metadata.planning", message: "must be a plain object." });
     return;
@@ -342,7 +350,7 @@ export function validateProduct(
   }
 
   const familyId = readOwnValue(metadataValue, "familyId");
-  if (familyId !== undefined && (typeof familyId !== "string" || familyId.trim().length === 0 || familyId.trim() !== familyId)) {
+  if (familyId !== undefined && (typeof familyId !== "string" || familyId.trim().length === 0 || familyId.trim() !== familyId || familyId.length > 256)) {
     addIssue(issues, { code: MAJIK_PRODUCT_VALIDATION_CODES.familyIdInvalid, field: "metadata.familyId", message: "must be a non-empty trimmed string when provided." });
   }
   const attributes = readOwnValue(metadataValue, "attributes");
@@ -370,12 +378,12 @@ export function validateProduct(
   if (isRecord(pricing)) {
     const compareAtPrice = readOwnValue(pricing, "compareAtPrice");
     if (compareAtPrice !== undefined) validateMoney(compareAtPrice, "metadata.pricing.compareAtPrice", baseCurrency, issues);
-    validatePriceTiers(readOwnValue(pricing, "tiers"), baseCurrency ?? "", issues);
+    validatePriceTiers(readOwnValue(pricing, "tiers"), baseCurrency, issues);
   }
 
-  validateCosting(readOwnValue(metadataValue, "costing"), baseCurrency ?? "", issues);
+  validateCosting(readOwnValue(metadataValue, "costing"), baseCurrency, issues);
   validateInventory(readOwnValue(metadataValue, "inventory"), issues);
-  validatePlanning(readOwnValue(metadataValue, "planning"), baseCurrency ?? "", issues);
+  validatePlanning(readOwnValue(metadataValue, "planning"), baseCurrency, issues);
 
   if (!isRecord(settingsValue)) {
     addIssue(issues, { code: MAJIK_PRODUCT_VALIDATION_CODES.metadataInvalid, field: "settings", message: "must be a plain object." });
