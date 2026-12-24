@@ -171,7 +171,7 @@ describe("MajikProduct Phase 1 foundation", () => {
 
   it("detaches metadata passed through the inherited shallow update API", () => {
     const product = createProductFixture();
-    const attributes = { colour: "blue" };
+    const attributes = { colour: "blue", capacityLitres: 20 };
 
     product.updateMetadata({ attributes });
     attributes.colour = "changed later";
