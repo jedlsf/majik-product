@@ -5,9 +5,11 @@ import {
 } from "@thezelijah/majik-sku/majik-sku";
 import type {
   MajikSKUBaseJSON,
-  MajikSKUCapability,
   MajikSKUInit
 } from "@thezelijah/majik-sku/majik-sku";
+import type { MajikSKUCapability } from "@thezelijah/majik-sku/capabilities";
+import type { ProductId } from "./types/product-id.js";
+import { ProductType } from "./constants/product.js";
 import {
   MajikSKUCapabilityRegistry
 } from "@thezelijah/majik-sku/capabilities";
@@ -33,8 +35,8 @@ import { assertSafeDataGraph, createSafeDataProjection } from "@thezelijah/majik
  * behavior remain owned by MajikSKU.
  */
 export class MajikProduct<
-  TType extends string = string,
-  TId extends string = string,
+  TType extends string = ProductType,
+  TId extends string = ProductId,
   TAttributes extends ProductAttributes = ProductAttributes,
   TCapability extends MajikSKUCapability = MajikSKUCapability
 > extends MajikSKU<ProductMetadata<TType, TAttributes>, ProductSettings, TId> {
