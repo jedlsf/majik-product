@@ -6,7 +6,7 @@ export {
   ProductVisibility
 } from "./product.js";
 export type {
-  ProductStatus as ProductStatusValue,
-  ProductType as ProductTypeValue,
-  ProductVisibility as ProductVisibilityValue
+  ProductStatus,
+  ProductType,
+  ProductVisibility
 } from "./product.js";
