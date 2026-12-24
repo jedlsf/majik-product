@@ -31,6 +31,7 @@ import type {
 } from "./contracts/product-domain.js";
 import { validateProduct } from "./validation/product-validation.js";
 import {
+  assertSafeProductDataGraph,
   cloneProductData,
   createSafeProductDataProjection
 } from "./utils/clone-product-data.js";
