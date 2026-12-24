@@ -64,6 +64,33 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return isPlainRecord(value);
 }
 
+/** Product attributes must be bounded JSON values, not arbitrary class instances. */
+function isJsonAttributeValue(value: unknown): boolean {
+  if (value === null || typeof value === "string" || typeof value === "boolean") return true;
+  if (typeof value === "number") return Number.isFinite(value);
+  if (typeof value !== "object") return false;
+
+  if (Array.isArray(value)) {
+    const lengthDescriptor = Object.getOwnPropertyDescriptor(value, "length");
+    const length = lengthDescriptor?.value;
+    if (typeof length !== "number" || !Number.isSafeInteger(length)) return false;
+    for (let index = 0; index < length; index += 1) {
+      const descriptor = Object.getOwnPropertyDescriptor(value, String(index));
+      if (descriptor === undefined || !("value" in descriptor) || !isJsonAttributeValue(descriptor.value)) return false;
+    }
+    return true;
+  }
+
+  if (!isPlainRecord(value)) return false;
+  for (const key of Reflect.ownKeys(value)) {
+    if (typeof key !== "string") return false;
+    const descriptor = Object.getOwnPropertyDescriptor(value, key);
+    if (descriptor === undefined || !descriptor.enumerable) continue;
+    if (!("value" in descriptor) || !isJsonAttributeValue(descriptor.value)) return false;
+  }
+  return true;
+}
+
 function moneyCurrency(value: unknown): string | undefined {
   if (!(value instanceof MajikMoney)) return undefined;
   try {
@@ -350,26 +377,16 @@ export function validateProduct(
     });
   }
 
+  if (!metadataGraphSafe) return new MajikSKUValidationResult(issues);
+
   const familyId = readOwnValue(metadataValue, "familyId");
   if (familyId !== undefined && (typeof familyId !== "string" || familyId.trim().length === 0 || familyId.trim() !== familyId || familyId.length > 256)) {
     addIssue(issues, { code: MAJIK_PRODUCT_VALIDATION_CODES.familyIdInvalid, field: "metadata.familyId", message: "must be a non-empty trimmed string when provided." });
   }
   const attributes = readOwnValue(metadataValue, "attributes");
-  if (!isRecord(attributes)) {
-    addIssue(issues, { code: MAJIK_PRODUCT_VALIDATION_CODES.attributesInvalid, field: "metadata.attributes", message: "must be a plain JSON object." });
-  } else {
-    try {
-      assertSafeDataGraph(attributes, "product attributes");
-    } catch (error) {
-      addIssue(issues, {
-        code: MAJIK_PRODUCT_VALIDATION_CODES.attributesInvalid,
-        field: "metadata.attributes",
-        message: error instanceof Error ? error.message : "must contain bounded JSON-compatible data."
-      });
-    }
+  if (!isRecord(attributes) || !isJsonAttributeValue(attributes)) {
+    addIssue(issues, { code: MAJIK_PRODUCT_VALIDATION_CODES.attributesInvalid, field: "metadata.attributes", message: "must contain only bounded JSON-compatible values." });
   }
-
-  if (!metadataGraphSafe) return new MajikSKUValidationResult(issues);
 
   const pricing = readOwnValue(metadataValue, "pricing");
   if (!isRecord(pricing)) {
