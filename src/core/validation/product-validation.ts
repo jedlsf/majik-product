@@ -4,18 +4,10 @@ import {
   ProductStatus,
   ProductVisibility
 } from "../constants/product.js";
-import type {
-  ProductCostComponent,
-  ProductInventory,
-  ProductMetadata,
-  ProductPriceTier,
-  ProductSettings
-} from "../contracts/product-domain.js";
 import { isValidProductMonth } from "../utils/months.js";
 import { isNonNegativeSafeInteger, isPositiveSafeInteger } from "../utils/quantities.js";
 import {
-  MajikSKUValidationResult,
-  type MajikSKUValidationIssue
+  MajikSKUValidationResult
 } from "@thezelijah/majik-sku/majik-sku";
 import { assertSafeDataGraph, isPlainRecord } from "@thezelijah/majik-sku";
 
@@ -413,9 +405,3 @@ export function validateProduct(
   return new MajikSKUValidationResult(issues);
 }
 
-/** Public wrapper type useful to keep the validator contract discoverable. */
-export type ProductValidationMetadata = ProductMetadata<string>;
-export type ProductValidationSettings = ProductSettings;
-export type ProductValidationPriceTier = ProductPriceTier;
-export type ProductValidationCostComponent = ProductCostComponent;
-export type ProductValidationInventory = ProductInventory;
