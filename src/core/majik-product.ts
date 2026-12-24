@@ -132,7 +132,6 @@ export class MajikProduct<
 
   /** Replace the typed JSON attribute object with a safe detached projection. */
   setAttributes(attributes: TAttributes): this {
-    assertSafeDataGraph(attributes, "product attributes");
     const copied = createSafeDataProjection(attributes, "product attributes") as TAttributes;
     return this.updateMetadata({ attributes: copied } as Partial<ProductMetadata<TType, TAttributes>>);
   }
