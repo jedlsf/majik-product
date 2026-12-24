@@ -9,7 +9,7 @@ import type {
 } from "@thezelijah/majik-sku/majik-sku";
 import type { MajikSKUCapability } from "@thezelijah/majik-sku/capabilities";
 import type { ProductId } from "./types/product-id.js";
-import { ProductType } from "./constants/product.js";
+import { MAJIK_PRODUCT_LIMITS, ProductType } from "./constants/product.js";
 import {
   MajikSKUCapabilityRegistry
 } from "@thezelijah/majik-sku/capabilities";
@@ -65,7 +65,12 @@ export class MajikProduct<
       if (!Array.isArray(capabilitiesValue)) {
         throw new TypeError("init.capabilities must be an array.");
       }
-      for (let index = 0; index < capabilitiesValue.length; index += 1) {
+      const lengthDescriptor = Object.getOwnPropertyDescriptor(capabilitiesValue, "length");
+      const length = lengthDescriptor?.value;
+      if (typeof length !== "number" || !Number.isSafeInteger(length) || length > MAJIK_PRODUCT_LIMITS.capabilities) {
+        throw new TypeError("init.capabilities exceeds the maximum of " + MAJIK_PRODUCT_LIMITS.capabilities + " entries.");
+      }
+      for (let index = 0; index < length; index += 1) {
         let descriptor: PropertyDescriptor | undefined;
         try {
           descriptor = Object.getOwnPropertyDescriptor(capabilitiesValue, String(index));
