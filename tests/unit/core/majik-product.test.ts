@@ -91,6 +91,10 @@ describe("MajikProduct Phase 1 foundation", () => {
 
   it("rejects mixed-currency product prices through metadata updates", () => {
     const product = createProductFixture();
+    product.setPricing({
+      basePrice: MajikMoney.fromMajor(2500, "PHP"),
+      compareAtPrice: MajikMoney.fromMajor(3000, "PHP")
+    });
 
     expect(() => product.updateMetadata({
       pricing: { basePrice: MajikMoney.fromMajor(10, "USD") }
