@@ -1,7 +1,7 @@
 /**
- * Focused public entry point for the MajikProduct domain model.
+ * Focused public facade for the MajikProduct domain.
  *
- * The legacy 1.x class and API have intentionally been removed. The V2
- * product model and factory are introduced in the product-foundation phase.
+ * Product classes, factories, contracts, and domain APIs are introduced in
+ * their roadmap phases. Shared product helpers are available immediately.
  */
-export {};
+export * from "./core/utils/index.js";
