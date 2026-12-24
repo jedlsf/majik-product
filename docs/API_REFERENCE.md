@@ -1,57 +1,158 @@
 # MajikProduct API Reference
 
-> **V2 rewrite status:** The product model and domain APIs are being introduced phase-by-phase. This reference is the approved target API and must be kept synchronized with implemented exports. The legacy 1.x API is unsupported.
+This reference describes the implemented Phase 1 API on the V2 rewrite branch. Pricing/costing operations, inventory transitions, planning operations, financial projections, and product-protocol parsing are still planned for later phases. The legacy 1.x API is unsupported.
 
 ## Package entry points
 
 | Import | Contents |
 | --- | --- |
-| `@thezelijah/majik-product` | Complete product API and supported utility exports |
+| `@thezelijah/majik-product` | Complete product API and utility exports |
 | `@thezelijah/majik-product/majik-product` | Focused product-domain API |
-| `@thezelijah/majik-product/utils` | Supported utility functions |
+| `@thezelijah/majik-product/utils` | Shared product utility functions |
 
-## Implemented utilities
+## Product class
+
+`MajikProduct<TType, TId, TAttributes, TCapability>` extends:
+
+```ts
+MajikSKU<
+  ProductMetadata<TType, TAttributes>,
+  ProductSettings,
+  TId
+>
+```
+
+The class inherits common identity, name, slug, category, SKU code, description, photos, timestamps, status, visibility, restrictions, validation, safe shallow updates with rollback, and the MajikSKU base JSON projection.
+
+The generic parameters preserve:
+
+| Parameter | Meaning |
+| --- | --- |
+| `TType extends string` | Built-in or application-defined product type |
+| `TId extends string` | Caller-supplied ID type |
+| `TAttributes extends ProductAttributes` | Typed JSON-compatible attribute object |
+| `TCapability extends MajikSKUCapability` | Registered runtime capability descriptor |
+
+One instance represents one independently sellable SKU or offer. An optional `familyId` groups related products without introducing a parent/child variant model.
+
+### Product-owned properties
+
+| Property | Type | Meaning |
+| --- | --- | --- |
+| `__type` | `"MajikProduct"` | Runtime discriminator |
+| `price` | `MajikMoney` | Shortcut for `metadata.pricing.basePrice` |
+| `familyId` | `string \| undefined` | Optional family grouping key |
+| `capabilities` | `MajikSKUCapabilityRegistry<TCapability>` | Runtime-only optional capabilities |
+
+The runtime capability registry is not included in product metadata or the inherited base JSON projection.
+
+### Product methods
+
+| Method | Behavior |
+| --- | --- |
+| `setPricing(pricing)` | Replace the complete pricing substructure and validate it |
+| `setPrice(price)` | Replace the base price while retaining existing comparison price and tiers |
+| `setAttributes(attributes)` | Replace the typed JSON attributes with a detached safe projection |
+| `setFamilyId(familyId?)` | Set or clear the optional family grouping identifier |
+| `setCosting(costing)` | Replace costing configuration; does not calculate unit cost |
+| `setInventory(inventory)` | Replace tracked/untracked inventory policy; does not perform stock transitions |
+| `setPlanning(planning)` | Replace sales forecasts and supply plans as separate collections |
+| `updateProduct(update)` | Apply a MajikSKU-compatible shallow update with validation and rollback |
+| `validateSelf()` | Combine inherited SKU validation and product-specific validation |
+| `assertValid()` | Inherited throwing validation entry point |
+
+Nested metadata objects are replaced rather than recursively merged. A rejected update leaves the previous state intact through MajikSKU's rollback behavior.
+
+## Factory
+
+`createMajikProduct(input)` creates a product with caller-owned identity and conservative defaults. `createProduct(input)` is an alias.
+
+Required input:
+
+| Field | Type |
+| --- | --- |
+| `id` | Caller-supplied string identifier |
+| `name` | Product name |
+| `category` | Product category |
+| `type` | Built-in or application-defined string product type |
+| `price` | `MajikMoney` base unit price |
+
+Optional input includes `familyId`, typed `attributes`, `sku`, description, photos, compare-at price, price tiers, costing, inventory, planning, lifecycle/visibility settings, common system settings, slug, timestamps, and runtime capabilities.
+
+Factory defaults:
+
+- status: `draft`;
+- visibility: `private`;
+- attributes: empty object;
+- costing: no components;
+- inventory: `{ tracking: "untracked" }`;
+- planning: empty `salesForecasts` and `supplyPlans`.
+
+The factory never generates or finalizes IDs.
+
+## Product contracts
+
+### Classification and identity
+
+- `ProductType`: physical, digital, service, ticket, bundle, subscription, and other.
+- `ProductStatus`: draft, active, archived, discontinued.
+- `ProductVisibility`: private, public, unlisted.
+- `ProductId`: branded product identifier.
+- `assertProductId(value)`: validates and brands a non-empty, trimmed ID no longer than 256 characters.
+- `isProductId(value)`: runtime type guard.
+- Custom product types remain supported through the class and factory generic.
+
+### Metadata
+
+`ProductMetadata<TType, TAttributes>` extends `MajikSKUBaseMetadata<TType>` with:
+
+- optional `familyId`;
+- typed JSON-compatible `attributes` (factory default: empty object);
+- required `pricing`, `costing`, `inventory`, and `planning` substructures.
+
+### Monetary and domain structures
+
+- `ProductPricing`: `basePrice`, optional `compareAtPrice`, and optional `tiers` of positive minimum quantities and MajikMoney unit prices.
+- `ProductCosting`: cost components with caller-supplied IDs, names, MajikMoney unit costs, positive finite quantities, and optional unit labels.
+- `ProductInventory`: `{ tracking: "untracked" }` or tracked state with on-hand, reserved, backorder permission, and optional limit.
+- `ProductPlanning`: separate sales forecasts and supply plans, both keyed by branded canonical `ProductMonth` values.
+- `ProductSalesForecast`: expected units and optional blended average selling price.
+- `ProductSupplyPlan`: planned units for a calendar month.
+
+These types establish the shape of later domain operations. Phase 1 does not provide tier selection, cost aggregation, stock transitions, planning CRUD, or finance calculations.
+
+## Validation
+
+`MAJIK_PRODUCT_VALIDATION_CODES` exposes stable product-owned issue codes. Product validation:
+
+- composes with `super.validateSelf()` through `MajikSKUValidationResult.combine()`;
+- validates product metadata and settings without invoking accessors;
+- requires valid MajikMoney amounts and consistent currencies;
+- rejects invalid price-tier thresholds/order, duplicate cost IDs, malformed inventory state, duplicate/invalid planning months, invalid typed attributes, and unsupported lifecycle/visibility values;
+- applies centralized limits to tiers, cost components, forecasts, supply plans, and runtime capabilities.
+
+The base and product schema versions are independent. `MAJIK_PRODUCT_SCHEMA_VERSION` is currently the reserved constant `1`; the full product JSON DTO, Money-aware serialization, and parser are not implemented until Phase 6.
+
+## Shared utilities
 
 Import from `@thezelijah/majik-product/utils` or the package root.
 
 | Export | Description |
 | --- | --- |
-| `ProductMonth` | Branded string representing a validated canonical `YYYY-MM` calendar month |
-| `isValidProductMonth(value)` | Type guard for canonical product months; rejects year `0000` |
-| `assertProductMonth(value)` | Validate and return a branded canonical product month |
-| `isNonNegativeSafeInteger(value)` | Type guard for non-negative safe integer quantities |
-| `isPositiveSafeInteger(value)` | Type guard for positive safe integer quantities |
+| `ProductMonth` | Branded canonical `YYYY-MM` calendar month |
+| `isValidProductMonth(value)` | Type guard; rejects year `0000` and non-canonical input |
+| `assertProductMonth(value)` | Validate and return a branded product month |
+| `isNonNegativeSafeInteger(value)` | Type guard for a non-negative safe integer |
+| `isPositiveSafeInteger(value)` | Type guard for a positive safe integer |
 | `assertNonNegativeSafeInteger(value, fieldName?)` | Assert and return a non-negative safe integer |
 | `assertPositiveSafeInteger(value, fieldName?)` | Assert and return a positive safe integer |
 
-The quantity helpers do not coerce strings, decimals, infinities, or unsafe integers. The branded product-month type can be obtained through `assertProductMonth` or the `isValidProductMonth` type guard.
+## Deferred phases
 
-## Planned product API
+- Phase 2: price-tier selection, costing arithmetic, unit profitability, margin and markup.
+- Phase 3: stock availability, backorder quantities, stock adjustments, reservations, release, and fulfilment.
+- Phase 4: planning insert/update/lookup/sorting operations.
+- Phase 5: uncached financial projections and explicit adjustments.
+- Phase 6: versioned money-aware product JSON DTOs, parser, and round-trip behavior.
 
-The following sections describe approved target APIs that will be added in their roadmap phases. They are not all available in the current foundation build.
-
-### Main class
-
-`MajikProduct<TType, TId, TAttributes, TCapability>` will extend `MajikSKU<ProductMetadata<TType, TAttributes>, ProductSettings, TId>` directly.
-
-### Factory
-
-`createMajikProduct(input)` and its alias `createProduct(input)` will construct a product with caller-supplied identity and conservative draft/private defaults.
-
-### Pricing and costing
-
-The product domain will provide MajikMoney-backed pricing, quantity tiers, cost components, unit cost, unit profit, margin, and markup calculations.
-
-### Inventory
-
-The product domain will provide tracked/untracked inventory, availability, backorders, and safe aggregate reservation transitions.
-
-### Planning and finance
-
-The product domain will provide separate monthly sales forecasts and supply plans, plus uncached product-level financial projections.
-
-### Protocol
-
-MajikProduct protocol V1 has its own schema version independent of MajikSKU's base schema version. The parser will reject unsupported versions and the legacy 1.x JSON shape.
-
-See [Protocol V1](./PROTOCOL.md), [Architecture](./ARCHITECTURE.md), and the [approved implementation plan](./superpowers/plans/2026-12-25-majik-product-v2-rewrite.md).
+See [Architecture](./ARCHITECTURE.md), [Protocol V1 target](./PROTOCOL.md), and the [approved implementation plan](./superpowers/plans/2026-12-25-majik-product-v2-rewrite.md).
