@@ -13,7 +13,7 @@ import type {
   ProductMetadata,
   ProductSettings
 } from "../contracts/product-domain.js";
-import { ProductStatus, ProductVisibility } from "../constants/product.js";
+import { MAJIK_PRODUCT_LIMITS, ProductStatus, ProductVisibility } from "../constants/product.js";
 import type { ProductAttributes } from "../types/product-attributes.js";
 import type { ProductId } from "../types/product-id.js";
 import { MajikProduct } from "../majik-product.js";
@@ -57,8 +57,13 @@ function readCapabilities<TCapability extends MajikSKUCapability>(
 ): readonly TCapability[] | undefined {
   if (value === undefined) return undefined;
   if (!Array.isArray(value)) throw new TypeError("capabilities must be an array.");
+  const lengthDescriptor = Object.getOwnPropertyDescriptor(value, "length");
+  const length = lengthDescriptor?.value;
+  if (typeof length !== "number" || !Number.isSafeInteger(length) || length > MAJIK_PRODUCT_LIMITS.capabilities) {
+    throw new TypeError("capabilities exceeds the maximum of " + MAJIK_PRODUCT_LIMITS.capabilities + " entries.");
+  }
   const capabilities: TCapability[] = [];
-  for (let index = 0; index < value.length; index += 1) {
+  for (let index = 0; index < length; index += 1) {
     const descriptor = Object.getOwnPropertyDescriptor(value, String(index));
     if (descriptor === undefined || !("value" in descriptor)) {
       throw new TypeError("capabilities[" + index + "] must be an own data property.");
@@ -124,6 +129,7 @@ export function createMajikProduct<
     ...(input.system === undefined ? {} : { system: cloneProductData(input.system) })
   };
 
+  const capabilities = readCapabilities<TCapability>(input.capabilities);
   const init: MajikProductInit<TType, TId, TAttributes, TCapability> = {
     id: input.id,
     name: input.name,
@@ -132,9 +138,7 @@ export function createMajikProduct<
     ...(input.slug === undefined ? {} : { slug: input.slug }),
     ...(input.timestamp === undefined ? {} : { timestamp: input.timestamp }),
     ...(input.last_update === undefined ? {} : { last_update: input.last_update }),
-    ...(readCapabilities(input.capabilities) === undefined
-      ? {}
-      : { capabilities: readCapabilities(input.capabilities) })
+    ...(capabilities === undefined ? {} : { capabilities })
   };
 
   return new MajikProduct(init);
