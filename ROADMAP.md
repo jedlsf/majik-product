@@ -1,0 +1,123 @@
+# MajikProduct — Roadmap
+
+This roadmap tracks the V2 rewrite. It is organized by independently reviewable capabilities rather than legacy file boundaries.
+
+## Phase 0 — Architecture and foundation
+
+**Outcome:** A documented, strict, testable package baseline.
+
+- [ ] Approve the V2 design and implementation plan.
+- [ ] Establish strict NodeNext ESM TypeScript settings.
+- [ ] Configure Vitest and compile-time type test inclusion.
+- [ ] Replace the placeholder test script.
+- [ ] Add MajikSKU and MajikMoney dependencies.
+- [ ] Define root, focused, and utils package exports.
+- [ ] Create the src/core domain-oriented structure.
+
+**Exit criteria:** npm run typecheck, npm test, and build run successfully. All planned public export paths resolve to the correct build targets.
+
+## Phase 1 — Product foundation and MajikSKU integration
+
+**Outcome:** A validated MajikProduct subclass.
+
+- [ ] Define product metadata, settings, initialization, and update contracts.
+- [ ] Define product IDs, built-in product types, statuses, visibility, and typed custom attributes.
+- [ ] Extend MajikSKU directly.
+- [ ] Inherit identity, descriptions, lifecycle, restrictions, timestamps, update/rollback, base validation, and base serialization.
+- [ ] Integrate the optional MajikSKU capability registry.
+- [ ] Implement the product factory and aliases.
+- [ ] Compose product validation with inherited validation.
+
+**Exit criteria:** Runtime and type tests prove direct inheritance, custom generic preservation, correct defaults, invalid-state rejection, and atomic updates.
+
+## Phase 2 — Pricing and costing
+
+**Outcome:** Currency-safe product pricing and unit cost calculations.
+
+- [ ] Implement base price and compare-at price.
+- [ ] Implement normalized, unique quantity price tiers.
+- [ ] Implement deterministic tier selection for order quantities.
+- [ ] Implement cost components and line cost calculations.
+- [ ] Implement unit cost, unit profit, gross margin, and markup ratios.
+- [ ] Reject mixed currency and invalid monetary/quantity inputs.
+
+**Exit criteria:** Boundary tests prove tier selection and cost aggregation; all money arithmetic uses MajikMoney.
+
+## Phase 3 — Inventory
+
+**Outcome:** A clear stock model with safe transitions.
+
+- [ ] Implement tracked and untracked inventory states.
+- [ ] Derive available and backordered quantities.
+- [ ] Implement stock adjustment.
+- [ ] Implement reserve, release, and fulfil transitions.
+- [ ] Enforce backorder policy and optional limits.
+- [ ] Ensure invalid transitions leave state unchanged.
+
+**Exit criteria:** Tests cover integer quantity boundaries, stock underflow, reservation overage, backorder limits, and state rollback.
+
+## Phase 4 — Sales forecasts and supply plans
+
+**Outcome:** Planning models that cannot be confused with actual stock or each other.
+
+- [ ] Implement strict YYYY-MM helpers.
+- [ ] Implement monthly expected sales quantities and optional blended selling price.
+- [ ] Implement monthly planned supply/capacity quantities.
+- [ ] Enforce one normalized entry per month.
+- [ ] Support insert, update, replacement, and lookup operations.
+- [ ] Test fractional planning quantities separately from tracked stock units.
+
+**Exit criteria:** Month boundaries, duplicate periods, sorting, and quantity semantics are covered by tests.
+
+## Phase 5 — Product-level financial modelling
+
+**Outcome:** Deterministic, uncached product financial projections.
+
+- [ ] Implement unit price/cost/profit and margin metrics.
+- [ ] Implement monthly projected gross revenue and COGS.
+- [ ] Implement monthly gross profit and margin.
+- [ ] Implement explicit adjustments for discounts, returns, allowances, operating expenses, and taxes.
+- [ ] Report expected supply gaps separately from financial values.
+- [ ] Ensure projections are labelled estimates and do not present as actual accounting results.
+
+**Exit criteria:** Tests prove correct zero boundaries, currency checks, forecast semantics, adjustment arithmetic, and no stale finance cache.
+
+## Phase 6 — Product protocol V1 and serialization
+
+**Outcome:** A safe, versioned, money-aware data interchange format.
+
+- [ ] Define MAJIK_PRODUCT_SCHEMA_VERSION = 1.
+- [ ] Keep product schema and MajikSKU base schema versions separate.
+- [ ] Define typed product JSON DTOs with MajikMoney JSON values.
+- [ ] Implement safe projection of all nested money values.
+- [ ] Implement parser and product reconstruction.
+- [ ] Reject unsupported versions and legacy 1.x JSON.
+- [ ] Test round-trip, malformed payload, currency, and resource-boundary behavior.
+
+**Exit criteria:** Every public product field round-trips; invalid and unsupported input is rejected before object construction.
+
+## Phase 7 — Consolidation, documentation, and release readiness
+
+**Outcome:** A package that can be safely reviewed and prepared for a 2.0.0 release.
+
+- [ ] Verify root, focused, and utility export maps.
+- [ ] Build declarations and JavaScript.
+- [ ] Pack and smoke-test the published package shape.
+- [ ] Complete unit tests and type-level tests.
+- [ ] Run the full npm run check sequence.
+- [ ] Audit documentation and examples against actual signatures.
+- [ ] Audit resource limits and safe-data behavior.
+- [ ] Review the full diff for any, duplicate helpers, floating-point money arithmetic, stale APIs, and accidental legacy compatibility.
+- [ ] Conduct independent whole-branch review.
+- [ ] Prepare release notes and 2.0.0 publication only after approval.
+
+**Exit criteria:** All checks pass on the final tree, docs match actual behavior, no compatibility code remains, and release artifacts are verified.
+
+## Cross-phase rules
+
+- Each phase is a coherent pull request or explicitly scoped set of commits.
+- Write a failing test before implementation.
+- Run focused tests after each module, then the full check sequence at phase boundaries.
+- Do not claim tests pass without actual output.
+- Do not add CI workflows unless requested.
+- Do not publish, tag, or merge without explicit authorization.
