@@ -75,10 +75,18 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 function moneyCurrency(value: unknown): string | undefined {
   if (!(value instanceof MajikMoney)) return undefined;
   try {
-    const json = value.toJSON();
-    if (typeof json.amount !== "string" || !/^-?\d+$/.test(json.amount)) return undefined;
-    if (typeof json.currency !== "string" || json.currency.length === 0) return undefined;
-    return value.currency.code === json.currency ? json.currency : undefined;
+    const currencyDescriptor = Object.getOwnPropertyDescriptor(value, "currency");
+    if (currencyDescriptor === undefined || !("value" in currencyDescriptor)) return undefined;
+    if (Object.getOwnPropertyDescriptor(value, "toMinorString") !== undefined) return undefined;
+    const currency = currencyDescriptor.value;
+    if (!isPlainRecord(currency)) return undefined;
+    const codeDescriptor = Object.getOwnPropertyDescriptor(currency, "code");
+    if (codeDescriptor === undefined || !("value" in codeDescriptor)) return undefined;
+    const code = codeDescriptor.value;
+    if (typeof code !== "string" || code.length === 0 || code.trim() !== code) return undefined;
+    const amount = MajikMoney.prototype.toMinorString.call(value);
+    if (typeof amount !== "string" || !/^-?\\d+$/.test(amount)) return undefined;
+    return code;
   } catch {
     return undefined;
   }
