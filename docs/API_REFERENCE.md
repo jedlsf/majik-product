@@ -16,15 +16,15 @@ Import from `@thezelijah/majik-product/utils` or the package root.
 
 | Export | Description |
 | --- | --- |
-| `ProductMonth` | Canonical four-digit year and valid `01`–`12` calendar-month string type |
+| `ProductMonth` | Branded string representing a validated canonical `YYYY-MM` calendar month |
 | `isValidProductMonth(value)` | Type guard for canonical product months; rejects year `0000` |
-| `assertProductMonth(value)` | Validate and return a canonical product month |
+| `assertProductMonth(value)` | Validate and return a branded canonical product month |
 | `isNonNegativeSafeInteger(value)` | Type guard for non-negative safe integer quantities |
 | `isPositiveSafeInteger(value)` | Type guard for positive safe integer quantities |
 | `assertNonNegativeSafeInteger(value, fieldName?)` | Assert and return a non-negative safe integer |
 | `assertPositiveSafeInteger(value, fieldName?)` | Assert and return a positive safe integer |
 
-The quantity helpers do not coerce strings, decimals, infinities, or unsafe integers.
+The quantity helpers do not coerce strings, decimals, infinities, or unsafe integers. The branded product-month type can be obtained through `assertProductMonth` or the `isValidProductMonth` type guard.
 
 ## Planned product API
 
