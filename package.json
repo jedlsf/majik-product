@@ -1,55 +1,81 @@
 {
   "name": "@thezelijah/majik-product",
-  "version": "1.0.3",
-  "description": "Majik Product is a fully-featured class representing a product in the Majik system, designed for financial, inventory, and supply management. It provides utilities for computing revenue, COGS, profits, margins, and net revenue/profit on a per-month basis. Its chainable setter methods make it easy to construct and update products fluently.",
+  "version": "2.0.0",
+  "description": "A strongly typed product-domain library built on MajikSKU for product pricing, costing, inventory, planning, and financial modelling.",
   "license": "ISC",
   "author": "Zelijah",
   "type": "module",
+  "sideEffects": false,
   "main": "./dist/index.js",
   "module": "./dist/index.js",
   "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    },
+    "./majik-product": {
+      "types": "./dist/majik-product.d.ts",
+      "import": "./dist/majik-product.js",
+      "default": "./dist/majik-product.js"
+    },
+    "./utils": {
+      "types": "./dist/core/utils/index.d.ts",
+      "import": "./dist/core/utils/index.js",
+      "default": "./dist/core/utils/index.js"
+    }
+  },
   "files": [
-    "dist"
+    "dist",
+    "README.md",
+    "MASTERPLAN.md",
+    "ROADMAP.md",
+    "CHECKLIST.md",
+    "LICENSE",
+    "docs"
   ],
   "repository": {
     "type": "git",
     "url": "git+https://github.com/jedlsf/majik-product.git"
   },
-  "keywords": [
-    "majik",
-    "product",
-    "inventory",
-    "supply-chain",
-    "finance",
-    "revenue",
-    "profit",
-    "cogs",
-    "financial-modeling",
-    "financial-calculator",
-    "typescript",
-    "javascript",
-    "ecommerce",
-    "manufacturing",
-    "stock-management",
-    "product-management",
-    "forecasting",
-    "business-tools",
-    "planning",
-    "monetary-calculation",
-    "majik-money"
-  ],
-  "homepage": "https://github.com/jedlsf/majik-product#readme",
   "bugs": {
     "url": "https://github.com/jedlsf/majik-product/issues"
   },
+  "homepage": "https://github.com/jedlsf/majik-product#readme",
+  "keywords": [
+    "majik-product",
+    "product-catalog",
+    "sku",
+    "ecommerce",
+    "retail",
+    "digital-products",
+    "ticketing",
+    "pricing",
+    "costing",
+    "inventory",
+    "supply-planning",
+    "financial-modelling",
+    "forecasting",
+    "typescript",
+    "javascript",
+    "majik-sku",
+    "majik-money"
+  ],
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
-    "build": "tsc",
-    "prepublishOnly": "npm run build"
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "check": "npm run typecheck && npm test && npm run build",
+    "prepublishOnly": "npm run check"
   },
   "dependencies": {
-    "@thezelijah/majik-money": "^1.0.4",
-    "nanoid": "^5.1.6",
-    "typescript": "^5.9.3"
+    "@thezelijah/majik-sku": "^0.1.0",
+    "@thezelijah/majik-money": "^2.2.0"
+  },
+  "devDependencies": {
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2"
   }
 }
