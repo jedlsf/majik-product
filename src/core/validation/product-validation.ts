@@ -340,7 +340,7 @@ function validatePlanning(planningValue: unknown, currency: string | undefined, 
       }
       const month = readOwnValue(entry, "month");
       const units = readOwnValue(entry, "plannedUnits");
-      if (!isValidProductMonth(month)) {
+      if (typeof month !== "string" || !isValidProductMonth(month)) {
         addIssue(issues, { code: MAJIK_PRODUCT_VALIDATION_CODES.supplyPlanInvalid, field: field + ".month", message: "must be a canonical YYYY-MM month." });
       } else if (seen.has(month)) {
         addIssue(issues, { code: MAJIK_PRODUCT_VALIDATION_CODES.supplyPlanDuplicate, field: field + ".month", message: "must be unique within supply plans." });
