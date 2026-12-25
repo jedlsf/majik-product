@@ -1,4 +1,4 @@
-import { MajikMoney } from "@thezelijah/majik-money";
+import { CURRENCIES, MajikMoney } from "@thezelijah/majik-money";
 import {
   MAJIK_PRODUCT_LIMITS,
   ProductStatus,
@@ -86,7 +86,7 @@ function isJsonAttributeValue(value: unknown): boolean {
 
   if (!isPlainRecord(value)) return false;
   for (const key of Reflect.ownKeys(value)) {
-    if (typeof key !== "string") return false;
+    if (typeof key !== "string" || key === "toJSON") return false;
     const descriptor = Object.getOwnPropertyDescriptor(value, key);
     if (descriptor === undefined || !descriptor.enumerable) continue;
     if (!("value" in descriptor) || !isJsonAttributeValue(descriptor.value)) return false;
@@ -97,6 +97,12 @@ function isJsonAttributeValue(value: unknown): boolean {
 function moneyCurrency(value: unknown): string | undefined {
   if (!(value instanceof MajikMoney)) return undefined;
   try {
+    const ownKeys = Reflect.ownKeys(value);
+    if (
+      ownKeys.length !== 2 ||
+      !ownKeys.includes("currency") ||
+      !ownKeys.includes("amount")
+    ) return undefined;
     const currencyDescriptor = Object.getOwnPropertyDescriptor(value, "currency");
     const amountDescriptor = Object.getOwnPropertyDescriptor(value, "amount");
     if (currencyDescriptor === undefined || !("value" in currencyDescriptor)) return undefined;
@@ -108,9 +114,14 @@ function moneyCurrency(value: unknown): string | undefined {
     const codeDescriptor = Object.getOwnPropertyDescriptor(currency, "code");
     if (codeDescriptor === undefined || !("value" in codeDescriptor)) return undefined;
     const code = codeDescriptor.value;
-    if (typeof code !== "string" || code.length === 0 || code.trim() !== code) return undefined;
+    if (
+      typeof code !== "string" ||
+      code.length === 0 ||
+      code.trim() !== code ||
+      !Object.prototype.hasOwnProperty.call(CURRENCIES, code)
+    ) return undefined;
     const amount = MajikMoney.prototype.toMinorString.call(value);
-    if (typeof amount !== "string" || !/^-?\d+$/.test(amount)) return undefined;
+    if (typeof amount !== "string" || !/^(0|-?[1-9]\d*)$/.test(amount)) return undefined;
     return code;
   } catch {
     return undefined;
