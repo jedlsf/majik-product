@@ -51,6 +51,25 @@ describe("MajikProduct adversarial security boundaries", () => {
     }).toThrow();
   });
 
+
+  it("locks stable identity and runtime marker fields on each instance", () => {
+    const product = createProduct();
+
+    for (const key of ["id", "timestamp", "__type", "__object"] as const) {
+      const descriptor = Object.getOwnPropertyDescriptor(product, key);
+      expect(descriptor?.writable).toBe(false);
+      expect(descriptor?.configurable).toBe(false);
+      expect(Reflect.set(product, key, "tampered")).toBe(false);
+    }
+
+    const registry = product.capabilities;
+    const registryDescriptor = Object.getOwnPropertyDescriptor(product, "capabilities");
+    expect(registryDescriptor?.writable).toBe(false);
+    expect(registryDescriptor?.configurable).toBe(false);
+    expect(Reflect.set(product, "capabilities", {})).toBe(false);
+    expect(product.capabilities).toBe(registry);
+  });
+
   it("rejects capability arrays with unexpected own properties in the factory", () => {
     expect(() => createMajikProduct(createInput(withUnexpectedArrayProperty()))).toThrow(/capabilities/i);
   });
