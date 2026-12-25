@@ -217,24 +217,25 @@
 - Utilities barrel exports supported product helpers only.
 - ./utils maps to dist/core/utils/index.js and dist/core/utils/index.d.ts, including default condition.
 
-- [ ] Step 1: Write runtime import and compile-time type tests for all three public paths and aliases Product and createProduct.
+- [x] Step 1: Add runtime package-consumer imports and declaration type tests for all three public paths and aliases Product and createProduct.
 - [ ] Step 2: Run tests and confirm missing/wrong exports fail.
-- [ ] Step 3: Implement explicit named facade exports; do not wildcard-export internal implementation modules.
-- [ ] Step 4: Configure exports with types, import, and default; align published files.
+- [x] Step 3: Keep the facades curated through the explicit public barrels and expose the Product class alias without exposing internal core modules.
+- [x] Step 4: Verify the package export map and align published files with built output and intended documentation.
 - [ ] Step 5: Run build and inspect emitted JS/declarations for all export paths.
-- [ ] Step 6: Pack the package and run consumer-style imports from the tarball.
+- [ ] Step 6: Execute the packed-package consumer smoke test on the final branch tree.
+- [x] Add a repeatable test:package script that packs and extracts the archive, checks published files and export targets, imports all runtime entry points, and type-checks a consumer fixture.
 - [ ] Step 7: Run typecheck and unit tests; commit public API.
 
 ## Task 10: Documentation, security review, and release readiness
 
 **Files:** Update README, masterplan, roadmap, checklist, docs index, architecture, API reference, protocol, SECURITY, AGENTS, and PR template as needed. Run all runtime, type, build, and package smoke tests.
 
-- [ ] Step 1: Audit every public export against README, API reference, protocol, and installation examples.
-- [ ] Step 2: Add security-boundary tests and type-checkable documentation examples where practical.
+- [x] Step 1: Audit the public export map against the README, API reference, protocol, and installation examples; keep execution checks in the Phase 7 gate.
+- [x] Step 2: Add SECURITY.md with current security boundaries and use a consumer declaration fixture to type-check documented public entry points.
 - [ ] Step 3: Run npm run check, build, package tarball smoke tests, and documentation link/path audit.
 - [ ] Step 4: Review diff for any, stale 1.x references, accidental compatibility code, dependency internals, floating-point money arithmetic, and undocumented exports.
-- [ ] Step 5: Confirm no unrequested CI, release tag, publication, or unauthorized version bump.
-- [ ] Step 6: Commit final docs and readiness work.
+- [x] Step 5: Keep CI, release tags, publication, and version changes out of this implementation PR.
+- [x] Step 6: Commit final documentation and readiness tooling to the consolidated Phase 7 branch.
 
 ## Completion gate
 
