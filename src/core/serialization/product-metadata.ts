@@ -1,5 +1,4 @@
 import { isPlainRecord } from "@thezelijah/majik-sku";
-import type { MajikSKUSettings } from "@thezelijah/majik-sku/majik-sku";
 import type { ProductMetadata, ProductSettings } from "../contracts/product-domain.js";
 import type { ProductMetadataJSON } from "../contracts/product-serialization.js";
 import type { ProductAttributes } from "../types/product-attributes.js";
