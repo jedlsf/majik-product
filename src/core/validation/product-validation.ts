@@ -31,8 +31,10 @@ export const MAJIK_PRODUCT_VALIDATION_CODES = Object.freeze({
   planningInvalid: "majik-product.planning.invalid",
   salesForecastInvalid: "majik-product.planning.sales_forecast.invalid",
   salesForecastDuplicate: "majik-product.planning.sales_forecast.duplicate",
+  salesForecastOrder: "majik-product.planning.sales_forecast.order",
   supplyPlanInvalid: "majik-product.planning.supply_plan.invalid",
   supplyPlanDuplicate: "majik-product.planning.supply_plan.duplicate",
+  supplyPlanOrder: "majik-product.planning.supply_plan.order",
   statusInvalid: "majik-product.settings.status.invalid",
   visibilityInvalid: "majik-product.settings.visibility.invalid",
   limitExceeded: "majik-product.limit.exceeded"
@@ -302,6 +304,7 @@ function validatePlanning(planningValue: unknown, currency: string | undefined, 
     addIssue(issues, { code: MAJIK_PRODUCT_VALIDATION_CODES.limitExceeded, field: "metadata.planning.salesForecasts", message: "exceeds the maximum of " + MAJIK_PRODUCT_LIMITS.salesForecasts + " entries." });
   } else {
     const seen = new Set<string>();
+    let previousMonth: string | undefined;
     for (let index = 0; index < sales.length; index += 1) {
       const entry = readOwnValue(sales, String(index));
       const field = "metadata.planning.salesForecasts[" + index + "]";
@@ -313,10 +316,15 @@ function validatePlanning(planningValue: unknown, currency: string | undefined, 
       const units = readOwnValue(entry, "expectedUnits");
       if (typeof month !== "string" || !isValidProductMonth(month)) {
         addIssue(issues, { code: MAJIK_PRODUCT_VALIDATION_CODES.salesForecastInvalid, field: field + ".month", message: "must be a canonical YYYY-MM month." });
-      } else if (seen.has(month)) {
-        addIssue(issues, { code: MAJIK_PRODUCT_VALIDATION_CODES.salesForecastDuplicate, field: field + ".month", message: "must be unique within sales forecasts." });
       } else {
+        if (seen.has(month)) {
+          addIssue(issues, { code: MAJIK_PRODUCT_VALIDATION_CODES.salesForecastDuplicate, field: field + ".month", message: "must be unique within sales forecasts." });
+        }
+        if (previousMonth !== undefined && month < previousMonth) {
+          addIssue(issues, { code: MAJIK_PRODUCT_VALIDATION_CODES.salesForecastOrder, field: field + ".month", message: "sales forecasts must be sorted by ascending month." });
+        }
         seen.add(month);
+        previousMonth = month;
       }
       if (typeof units !== "number" || !Number.isFinite(units) || units < 0) {
         addIssue(issues, { code: MAJIK_PRODUCT_VALIDATION_CODES.salesForecastInvalid, field: field + ".expectedUnits", message: "must be a non-negative finite number." });
@@ -331,6 +339,7 @@ function validatePlanning(planningValue: unknown, currency: string | undefined, 
     addIssue(issues, { code: MAJIK_PRODUCT_VALIDATION_CODES.limitExceeded, field: "metadata.planning.supplyPlans", message: "exceeds the maximum of " + MAJIK_PRODUCT_LIMITS.supplyPlans + " entries." });
   } else {
     const seen = new Set<string>();
+    let previousMonth: string | undefined;
     for (let index = 0; index < supply.length; index += 1) {
       const entry = readOwnValue(supply, String(index));
       const field = "metadata.planning.supplyPlans[" + index + "]";
@@ -342,10 +351,15 @@ function validatePlanning(planningValue: unknown, currency: string | undefined, 
       const units = readOwnValue(entry, "plannedUnits");
       if (typeof month !== "string" || !isValidProductMonth(month)) {
         addIssue(issues, { code: MAJIK_PRODUCT_VALIDATION_CODES.supplyPlanInvalid, field: field + ".month", message: "must be a canonical YYYY-MM month." });
-      } else if (seen.has(month)) {
-        addIssue(issues, { code: MAJIK_PRODUCT_VALIDATION_CODES.supplyPlanDuplicate, field: field + ".month", message: "must be unique within supply plans." });
       } else {
+        if (seen.has(month)) {
+          addIssue(issues, { code: MAJIK_PRODUCT_VALIDATION_CODES.supplyPlanDuplicate, field: field + ".month", message: "must be unique within supply plans." });
+        }
+        if (previousMonth !== undefined && month < previousMonth) {
+          addIssue(issues, { code: MAJIK_PRODUCT_VALIDATION_CODES.supplyPlanOrder, field: field + ".month", message: "supply plans must be sorted by ascending month." });
+        }
         seen.add(month);
+        previousMonth = month;
       }
       if (typeof units !== "number" || !Number.isFinite(units) || units < 0) {
         addIssue(issues, { code: MAJIK_PRODUCT_VALIDATION_CODES.supplyPlanInvalid, field: field + ".plannedUnits", message: "must be a non-negative finite number." });

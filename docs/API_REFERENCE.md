@@ -1,6 +1,6 @@
 # MajikProduct API Reference
 
-This reference describes the merged Phase 0–2 foundation and the Phase 3 inventory implementation in the current consolidated pull request. Planning operations, financial projections, and product-protocol parsing remain planned for later phases. The legacy 1.x API is unsupported.
+This reference describes the merged Phase 0–3 foundation and the Phase 4 sales forecast/supply planning implementation in the current consolidated pull request. Financial projections and product-protocol parsing remain planned for later phases. The legacy 1.x API is unsupported.
 
 ## Package entry points
 
@@ -74,7 +74,13 @@ The runtime capability registry is not included in product metadata or the inher
 | `reserveStock(quantity)` | Reserve a positive safe-integer quantity |
 | `releaseReservedStock(quantity)` | Release a positive safe-integer quantity from reservations |
 | `fulfillReservedStock(quantity)` | Fulfil reserved stock by decreasing both on-hand and reserved counts |
-| `setPlanning(planning)` | Replace sales forecasts and supply plans as separate collections |
+| `setPlanning(planning)` | Replace and chronologically normalize both planning collections |
+| `setSalesForecast(entries)` | Replace the sales forecast collection, preserving supply plans |
+| `setSalesForecastEntry(entry)` | Insert or replace a sales forecast for the same month |
+| `getSalesForecast(month)` | Return a detached forecast entry or `undefined` |
+| `setSupplyPlan(entries)` | Replace the supply plan collection, preserving sales forecasts |
+| `setSupplyPlanEntry(entry)` | Insert or replace a supply plan for the same month |
+| `getSupplyPlan(month)` | Return a detached supply-plan entry or `undefined` |
 | `updateProduct(update)` | Apply a MajikSKU-compatible shallow update with validation and rollback |
 | `validateSelf()` | Combine inherited SKU validation and product-specific validation |
 | `assertValid()` | Inherited throwing validation entry point |
@@ -138,7 +144,7 @@ The factory never generates or finalizes IDs.
 - `ProductSalesForecast`: expected units and optional blended average selling price.
 - `ProductSupplyPlan`: planned units for a calendar month.
 
-Phase 2 adds tier normalization and selection, cost-component CRUD, and derived unit cost/profit/margin/markup. Phase 3 adds inventory availability, backorder calculations, and validated stock transitions. Planning CRUD and finance projections remain deferred.
+Phase 2 adds tier normalization and selection, cost-component CRUD, and derived unit cost/profit/margin/markup. Phase 3 adds inventory availability, backorder calculations, and validated stock transitions. Phase 4 adds monthly planning replacement, upsert, lookup, and chronological normalization. Finance projections remain deferred.
 
 ## Phase 2 pricing and costing
 
@@ -165,6 +171,19 @@ Phase 2 adds tier normalization and selection, cost-component CRUD, and derived 
 - All transitions validate the proposed replacement before committing. Failed transitions preserve inventory and `last_update`; successful transitions use the existing product timestamp update boundary.
 - Stock operations reject untracked inventory. These methods update aggregate counters only and do not provide order-level idempotency, transaction records, warehouse allocation, or multi-location inventory.
 
+## Phase 4 sales forecasts and supply plans
+
+- Both collections use branded canonical `ProductMonth` values in strict `YYYY-MM` form. Year-month strings sort lexicographically in chronological order.
+- `setPlanning(planning)` normalizes sales forecasts and supply plans independently during replacement.
+- `setSalesForecast(entries)` replaces only the forecast collection; `setSupplyPlan(entries)` replaces only the supply collection.
+- `setSalesForecastEntry(entry)` and `setSupplyPlanEntry(entry)` upsert by month: an existing entry for that month is replaced, otherwise inserted.
+- `getSalesForecast(month)` and `getSupplyPlan(month)` validate the lookup month and return detached entries or `undefined`.
+- Collections are sorted by ascending month and contain at most one entry for each month. Duplicate months in replacement input are rejected.
+- `expectedUnits` and `plannedUnits` must be finite and non-negative; fractional values are valid. This does not change the safe-integer requirement for tracked inventory.
+- `averageSellingPrice` is optional and represents a blended monthly sales price, not a quantity-tier quote. It must be non-negative MajikMoney in the product base currency.
+- Resource limits are enforced independently for sales forecasts and supply plans. Invalid replacements leave planning state and `last_update` unchanged.
+- An empty array clears the corresponding collection. Planning does not alter inventory, and supply plans are not interpreted as actual receipts.
+
 ## Validation
 
 `MAJIK_PRODUCT_VALIDATION_CODES` exposes stable product-owned issue codes. Product validation:
@@ -172,7 +191,7 @@ Phase 2 adds tier normalization and selection, cost-component CRUD, and derived 
 - composes with `super.validateSelf()` through `MajikSKUValidationResult.combine()`;
 - validates product metadata and settings without invoking accessors;
 - requires valid MajikMoney amounts and consistent currencies;
-- rejects invalid price-tier thresholds/order, duplicate cost IDs, malformed inventory state, duplicate/invalid planning months, invalid typed attributes, and unsupported lifecycle/visibility values;
+- rejects invalid price-tier thresholds/order, duplicate cost IDs, malformed inventory state, duplicate/invalid/unsorted planning months, invalid forecast/supply quantities, invalid blended selling prices, invalid typed attributes, and unsupported lifecycle/visibility values;
 - applies centralized limits to tiers, cost components, forecasts, supply plans, and runtime capabilities.
 
 The base and product schema versions are independent. `MAJIK_PRODUCT_SCHEMA_VERSION` is currently the reserved constant `1`; the full product JSON DTO, Money-aware serialization, and parser are not implemented until Phase 6.
@@ -193,7 +212,6 @@ Import from `@thezelijah/majik-product/utils` or the package root.
 
 ## Deferred phases
 
-- Phase 4: planning insert/update/lookup/sorting operations.
 - Phase 5: uncached financial projections and explicit adjustments.
 - Phase 6: versioned money-aware product JSON DTOs, parser, and round-trip behavior.
 

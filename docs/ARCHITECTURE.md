@@ -100,7 +100,7 @@ The product capability registry is composed from MajikSKU's public MajikSKUCapab
 
 ## Metadata and mutation
 
-Product metadata extends MajikSKUBaseMetadata<TType> with optional familyId, typed bounded JSON attributes (defaulting to an empty object through the factory), and required product pricing, costing, inventory, and planning objects. The Phase 1 contracts establish the shape of later domain operations; they do not imply that pricing calculations, inventory transitions, planning CRUD, or finance projections are already implemented.
+Product metadata extends MajikSKUBaseMetadata<TType> with optional familyId, typed bounded JSON attributes (defaulting to an empty object through the factory), and required product pricing, costing, inventory, and planning objects. The typed contracts establish these structures; Phase 2 implements pricing and costing, Phase 3 implements aggregate inventory transitions, and Phase 4 implements monthly planning operations. Finance projections remain a later phase.
 
 Mutations replace the affected nested structure after validating a candidate next state. Do not mutate live arrays or nested records directly. Product updates remain shallow like MajikSKU updates, but use the MajikMoney-aware bounded projection before validating and committing the candidate state; failed updates restore the previous references and do not advance last_update.
 
@@ -108,7 +108,7 @@ Mutations replace the affected nested structure after validating a candidate nex
 
 Phase 1 provides the typed product model, caller-owned branded ID helper, built-in classification/settings constants, factory defaults, MajikSKU capability-registry composition, product-owned validation, and atomic replacement methods for product substructures.
 
-The product contracts already distinguish pricing tiers from monthly blended selling prices, costing inputs from derived unit costs, tracked/untracked inventory policy from stock movements, and sales forecasts from planned supply. The later phases add those domain operations. The product schema-version constant is reserved now; the money-aware product DTO and parser are not part of the Phase 1 base-envelope projection.
+The product contracts distinguish pricing tiers from monthly blended selling prices, costing inputs from derived unit costs, tracked/untracked inventory policy from stock movements, and sales forecasts from planned supply. The product schema-version constant is reserved; the money-aware product DTO and parser remain outside the Phase 1 base-envelope projection.
 
 ## Monetary policy
 
@@ -134,9 +134,11 @@ Each operation derives a detached next inventory object and sends it through the
 
 ## Planning semantics
 
-A sales forecast estimates expected demand. A supply plan estimates expected supply or production. Inventory represents the current stock policy and counts. These values have separate interfaces, update methods, validation, and test suites.
+A sales forecast estimates expected demand. A supply plan estimates expected supply or production. Inventory represents current stock policy and counts. These values have separate interfaces, update methods, validation, and tests; updating a forecast does not alter a supply plan or inventory.
 
-Month identifiers use YYYY-MM. Planning quantity values may be fractional for modelling. Tracked inventory quantities and stock transitions are safe integers.
+Both planning collections use canonical branded YYYY-MM month values, have one entry per month, and are normalized in ascending chronological order. Replacement methods affect only the selected collection; per-month entry methods upsert the matching month; lookups return detached entries or undefined. Empty replacements clear the selected collection.
+
+Forecast expectedUnits and supply plannedUnits must be finite and non-negative but may be fractional for modelling. Tracked inventory quantities and stock transitions remain safe integers. The optional forecast averageSellingPrice is a blended monthly price in the product's base currency, not an order-line quantity-tier quote. Collection limits and currency validation are enforced before the candidate planning state is committed.
 
 ## Financial semantics
 

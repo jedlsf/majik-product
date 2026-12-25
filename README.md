@@ -8,9 +8,9 @@ MajikProduct models one independently sellable product or offer per record. It p
 
 The legacy 1.x implementation is unsupported and has been removed. The V2 rewrite is being delivered in roadmap phases with no backwards-compatibility layer.
 
-- Phases 0–2 (package foundation, MajikSKU integration, pricing, and costing) are merged.
-- Phase 3 (inventory availability, stock adjustments, reservations, releases, and fulfilment) is implemented in the current consolidated pull request.
-- Planning operations, financial projections, and the product JSON protocol remain later phases.
+- Phases 0–3 (package foundation, MajikSKU integration, pricing, costing, and inventory transitions) are merged.
+- Phase 4 (sales forecast and supply planning operations) is implemented in the current consolidated pull request.
+- Financial projections and the product JSON protocol remain later phases.
 - The V2 package has not been published. Install it only after the 2.0.0 release is announced.
 
 ## One independently sellable product per record
@@ -117,7 +117,7 @@ The Phase 1 contracts define:
 - **Attributes:** typed, bounded JSON-compatible data.
 - **Settings:** the built-in draft/active/archived/discontinued lifecycle and private/public/unlisted visibility values.
 
-Phase 1 defines and validates the product structures and atomic replacement methods. Phase 2 adds normalized quantity-tier selection, component line-cost aggregation, and on-demand unit profitability metrics. Phase 3 implements tracked inventory availability, backorder calculations, stock adjustments, reservations, releases, and fulfilment. Planning lookup operations and financial projections remain later phases.
+Phase 1 defines and validates the product structures and atomic replacement methods. Phase 2 adds normalized quantity-tier selection, component line-cost aggregation, and on-demand unit profitability metrics. Phase 3 implements tracked inventory availability, backorder calculations, stock adjustments, reservations, releases, and fulfilment. Phase 4 adds chronological sales forecast and supply plan replacement, per-month upsert, and lookup operations. Financial projections remain a later phase.
 
 ## Phase 3 inventory
 
@@ -145,6 +145,55 @@ const outOfStock = product.isOutOfStock; // false
 ```
 
 These methods update aggregate counters only. They do not provide an order-level reservation ledger, idempotency, warehouse allocation, or multi-location stock management. The consuming application remains responsible for transaction identity, persistence, and coordination.
+
+## Phase 4 sales forecasts and supply plans
+
+Sales forecasts and supply plans are separate monthly planning collections. Both use canonical `YYYY-MM` months, allow one entry per month, and are normalized into ascending chronological order. Replacing one collection does not modify the other.
+
+Forecast quantities (`expectedUnits`) and planned supply quantities (`plannedUnits`) must be finite and non-negative, but may be fractional for modelling. They are not stock counts; tracked inventory continues to require safe integers. A forecast may specify `averageSellingPrice` as a blended selling price in the product base currency. It is not a quantity-tier quote.
+
+```ts
+import { MajikMoney } from "@thezelijah/majik-money";
+import {
+  assertProductMonth,
+  createMajikProduct,
+  ProductType
+} from "@thezelijah/majik-product";
+
+const product = createMajikProduct({
+  id: "product-monthly-planning",
+  name: "Monthly Planning Product",
+  category: "Examples",
+  type: ProductType.PHYSICAL,
+  price: MajikMoney.fromMajor(100, "PHP")
+});
+
+product
+  .setSalesForecast([
+    {
+      month: assertProductMonth("2027-02"),
+      expectedUnits: 120.5,
+      averageSellingPrice: MajikMoney.fromMajor(95, "PHP")
+    },
+    {
+      month: assertProductMonth("2027-01"),
+      expectedUnits: 100
+    }
+  ])
+  .setSalesForecastEntry({
+    month: assertProductMonth("2027-03"),
+    expectedUnits: 140.25
+  })
+  .setSupplyPlan([
+    { month: assertProductMonth("2027-01"), plannedUnits: 90 },
+    { month: assertProductMonth("2027-02"), plannedUnits: 130.5 }
+  ]);
+
+const februaryForecast = product.getSalesForecast(assertProductMonth("2027-02"));
+const januarySupply = product.getSupplyPlan(assertProductMonth("2027-01"));
+```
+
+`setSalesForecast(entries)` and `setSupplyPlan(entries)` replace their respective collections. `setSalesForecastEntry(entry)` and `setSupplyPlanEntry(entry)` insert or replace the entry for the same month. `getSalesForecast(month)` and `getSupplyPlan(month)` return detached entries or `undefined`. Invalid months, duplicate months in replacement arrays, negative/non-finite quantities, resource-limit violations, and mixed/negative blended prices are rejected atomically. Empty arrays clear a collection.
 
 ## Versioning and serialization
 

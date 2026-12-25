@@ -19,6 +19,8 @@ import {
 import { MAJIK_PRODUCT_LIMITS, ProductType } from "./constants/product.js";
 import type { ProductId } from "./types/product-id.js";
 import type { ProductAttributes } from "./types/product-attributes.js";
+import { assertProductMonth } from "./utils/months.js";
+import type { ProductMonth } from "./utils/months.js";
 import type {
   MajikProductInit,
   MajikProductUpdate,
@@ -30,7 +32,9 @@ import type {
   ProductPlanning,
   ProductPriceTier,
   ProductPricing,
-  ProductSettings
+  ProductSalesForecast,
+  ProductSettings,
+  ProductSupplyPlan
 } from "./contracts/product-domain.js";
 import {
   normalizeProductPricing,
@@ -51,6 +55,11 @@ import {
   releaseInventoryStock,
   reserveInventoryStock
 } from "./inventory/index.js";
+import {
+  normalizeProductPlanning,
+  normalizeSalesForecasts,
+  normalizeSupplyPlans
+} from "./planning/index.js";
 import { validateProduct } from "./validation/product-validation.js";
 import {
   assertSafeProductDataGraph,
@@ -190,7 +199,8 @@ export class MajikProduct<
     ) as ProductMetadata<TType, TAttributes>;
     this.metadata = {
       ...initialMetadata,
-      pricing: normalizeProductPricing(initialMetadata.pricing)
+      pricing: normalizeProductPricing(initialMetadata.pricing),
+      planning: normalizeProductPlanning(initialMetadata.planning)
     };
     this.settings = cloneProductData(readInitValue(init, "settings")) as ProductSettings;
     this.capabilities = new MajikSKUCapabilityRegistry<TCapability>();
@@ -303,6 +313,15 @@ export class MajikProduct<
     ) {
       (nextMetadata as { pricing: ProductPricing }).pricing = normalizeProductPricing(
         (nextMetadata as { pricing: ProductPricing }).pricing
+      );
+    }
+    if (
+      hasMetadata &&
+      isPlainRecord(safeUpdate.metadata) &&
+      Object.prototype.hasOwnProperty.call(safeUpdate.metadata, "planning")
+    ) {
+      (nextMetadata as { planning: ProductPlanning }).planning = normalizeProductPlanning(
+        (nextMetadata as { planning: ProductPlanning }).planning
       );
     }
     const nextSettings = hasSettings
@@ -655,10 +674,75 @@ export class MajikProduct<
     return this.updateMetadata({ inventory: copied } as Partial<ProductMetadata<TType, TAttributes>>);
   }
 
-  /** Replace sales forecasts and supply plans as distinct planning collections. */
+  /** Replace both monthly planning collections after chronological normalization. */
   setPlanning(planning: ProductPlanning): this {
-    const copied = cloneProductData(planning);
+    const normalized = normalizeProductPlanning(planning);
+    const copied = cloneProductData(normalized);
     return this.updateMetadata({ planning: copied } as Partial<ProductMetadata<TType, TAttributes>>);
+  }
+
+  /** Replace the complete sales forecast collection, preserving supply plans. */
+  setSalesForecast(entries: readonly ProductSalesForecast[]): this {
+    this.assertValid();
+    const salesForecasts = normalizeSalesForecasts(entries);
+    return this.setPlanning({
+      salesForecasts,
+      supplyPlans: this.metadata.planning.supplyPlans
+    });
+  }
+
+  /** Insert a forecast month or replace the existing entry for that month. */
+  setSalesForecastEntry(entry: ProductSalesForecast): this {
+    this.assertValid();
+    const normalizedEntry = normalizeSalesForecasts([entry])[0]!;
+    const copied = cloneProductData(normalizedEntry);
+    const month = assertProductMonth(copied.month);
+    const entries = this.metadata.planning.salesForecasts.filter(
+      (current) => current.month !== month
+    );
+    return this.setSalesForecast([...entries, copied]);
+  }
+
+  /** Return a detached forecast entry for a month, or undefined when absent. */
+  getSalesForecast(month: ProductMonth): ProductSalesForecast | undefined {
+    this.assertValid();
+    const canonicalMonth = assertProductMonth(month);
+    const entry = this.metadata.planning.salesForecasts.find(
+      (current) => current.month === canonicalMonth
+    );
+    return entry === undefined ? undefined : cloneProductData(entry);
+  }
+
+  /** Replace the complete supply plan collection, preserving sales forecasts. */
+  setSupplyPlan(entries: readonly ProductSupplyPlan[]): this {
+    this.assertValid();
+    const supplyPlans = normalizeSupplyPlans(entries);
+    return this.setPlanning({
+      salesForecasts: this.metadata.planning.salesForecasts,
+      supplyPlans
+    });
+  }
+
+  /** Insert a supply month or replace the existing entry for that month. */
+  setSupplyPlanEntry(entry: ProductSupplyPlan): this {
+    this.assertValid();
+    const normalizedEntry = normalizeSupplyPlans([entry])[0]!;
+    const copied = cloneProductData(normalizedEntry);
+    const month = assertProductMonth(copied.month);
+    const entries = this.metadata.planning.supplyPlans.filter(
+      (current) => current.month !== month
+    );
+    return this.setSupplyPlan([...entries, copied]);
+  }
+
+  /** Return a detached supply-plan entry for a month, or undefined when absent. */
+  getSupplyPlan(month: ProductMonth): ProductSupplyPlan | undefined {
+    this.assertValid();
+    const canonicalMonth = assertProductMonth(month);
+    const entry = this.metadata.planning.supplyPlans.find(
+      (current) => current.month === canonicalMonth
+    );
+    return entry === undefined ? undefined : cloneProductData(entry);
   }
 
   /** Apply a typed, shallow product update using the MajikSKU-compatible update path. */
