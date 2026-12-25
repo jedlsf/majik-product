@@ -18,3 +18,15 @@ export type {
   TrackedProductInventory,
   UntrackedProductInventory
 } from "./product-domain.js";
+export type {
+  MajikProductJSON,
+  MajikProductMoneyJSON,
+  ProductCostComponentJSON,
+  ProductCostingJSON,
+  ProductMetadataJSON,
+  ProductPlanningJSON,
+  ProductPriceTierJSON,
+  ProductPricingJSON,
+  ProductSalesForecastJSON,
+  ProductSupplyPlanJSON
+} from "./product-serialization.js";

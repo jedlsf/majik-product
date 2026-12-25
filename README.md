@@ -8,9 +8,8 @@ MajikProduct models one independently sellable product or offer per record. It p
 
 The legacy 1.x implementation is unsupported and has been removed. The V2 rewrite is being delivered in roadmap phases with no backwards-compatibility layer.
 
-- Phases 0–4 (package foundation, MajikSKU integration, pricing, costing, inventory, and monthly planning) are merged.
-- Phase 5 (product-level financial modelling) is implemented in the current consolidated pull request.
-- The product JSON protocol remains a later phase.
+- Phases 0–5 (package foundation, MajikSKU integration, pricing, costing, inventory, planning, and financial modelling) are merged.
+- Phase 6 (the V1 product JSON protocol and safe Money-aware serialization) is implemented in the current consolidated pull request.
 - The V2 package has not been published. Install it only after the 2.0.0 release is announced.
 
 ## One independently sellable product per record
@@ -117,7 +116,7 @@ The Phase 1 contracts define:
 - **Attributes:** typed, bounded JSON-compatible data.
 - **Settings:** the built-in draft/active/archived/discontinued lifecycle and private/public/unlisted visibility values.
 
-Phase 1 defines and validates the product structures and atomic replacement methods. Phase 2 adds normalized quantity-tier selection, component line-cost aggregation, and on-demand unit profitability metrics. Phase 3 implements tracked inventory availability, backorder calculations, stock adjustments, reservations, releases, and fulfilment. Phase 4 adds chronological sales forecast and supply plan replacement, per-month upsert, and lookup operations. Financial projections remain a later phase.
+Phase 1 defines and validates the product structures and atomic replacement methods. Phase 2 adds normalized quantity-tier selection, component line-cost aggregation, and on-demand unit profitability metrics. Phase 3 implements tracked inventory availability, backorder calculations, stock adjustments, reservations, releases, and fulfilment. Phase 4 adds chronological sales forecast and supply plan replacement, per-month upsert, and lookup operations. Phase 5 adds uncached monthly financial projections and explicit scenario adjustments. Phase 6 adds the V1 money-aware product JSON envelope, safe parsing, and round-trip behavior.
 
 ## Phase 3 inventory
 
@@ -253,9 +252,38 @@ The focused and root public facades also export `calculateUnitProfit`, `calculat
 
 Convenience methods `getProjectedGrossRevenue(month)`, `getProjectedCOGS(month)`, and `getProjectedGrossProfit(month)` return `MajikMoney`. The existing `unitProfit`, `grossMargin`, and `markupRatio` properties remain derived from the current product price and unit cost.
 
-## Versioning and serialization
+## Phase 6 product protocol V1 and serialization
 
-`MAJIK_PRODUCT_SCHEMA_VERSION` is reserved as the product protocol version and is independent of MajikSKU's base schema version. The Phase 1 implementation inherits MajikSKU's base JSON projection; the full product DTO, explicit MajikMoney projection, parser, and protocol round-trip are scheduled for Phase 6. Do not treat the inherited base projection as the completed product interchange protocol.
+MajikProduct owns `schemaVersion`; MajikSKU owns `baseSchemaVersion`. Both values are included in the product envelope and validated independently.
+
+```ts
+import { MajikMoney } from "@thezelijah/majik-money";
+import {
+  createMajikProduct,
+  parseMajikProductJSON,
+  ProductType,
+  serializeMajikProduct
+} from "@thezelijah/majik-product";
+
+const product = createMajikProduct({
+  id: "protocol-example",
+  name: "Protocol Example",
+  category: "Examples",
+  type: ProductType.PHYSICAL,
+  price: MajikMoney.fromMajor(100, "PHP")
+});
+
+const dto = product.toJSON();                 // MajikProductJSON V1
+const serialized = serializeMajikProduct(product);
+const restored = parseMajikProductJSON(serialized);
+
+// Money fields are rehydrated as live MajikMoney instances.
+const restoredBasePrice = restored.metadata.pricing.basePrice;
+```
+
+`toJSON()` explicitly projects the known pricing, cost, and forecast Money fields into canonical `MajikMoney` DTOs. `serialize()` and `serializeMajikProduct()` validate the complete product before producing bounded JSON text. `parseMajikProductJSON()` and `parseFromJSON()` accept JSON text or a plain data object, verify both schema versions, reconstruct all Money values, and run full product validation.
+
+The parser rejects unknown fields, malformed Money DTOs, unsupported currencies or versions, accessors, cycles, sparse arrays, and oversized data. The legacy 1.x serialized shape is not supported. Runtime capabilities and derived financial projections are not serialized.
 
 ## Public imports
 

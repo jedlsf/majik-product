@@ -103,16 +103,18 @@ This checklist tracks the approved V2 rewrite. Do not mark work complete until t
 
 ## Protocol and serialization
 
-- [ ] Product protocol version is MAJIK_PRODUCT_SCHEMA_VERSION = 1.
-- [ ] Product schemaVersion and MajikSKU baseSchemaVersion are independent.
-- [ ] Product JSON contains all supported domain state.
-- [ ] All MajikMoney values are projected into MajikMoney JSON.
-- [ ] Parser verifies both schema versions before construction.
-- [ ] Parser validates bounded data and every product invariant.
-- [ ] Parser reconstructs all MajikMoney instances.
-- [ ] Round-trip tests cover every supported product field.
-- [ ] Unsupported future versions are rejected.
-- [ ] Legacy MajikProduct 1.x serialization is rejected; no compatibility parser exists.
+- [x] Product protocol version is MAJIK_PRODUCT_SCHEMA_VERSION = 1.
+- [x] Product schemaVersion and MajikSKU baseSchemaVersion are independent and both required.
+- [x] Product JSON contains all supported product metadata/settings and excludes runtime capabilities and derived finance values.
+- [x] Every persisted MajikMoney value is explicitly projected to the canonical MajikMoney JSON DTO.
+- [x] Parser verifies both schema versions and all duplicate base/product fields before construction.
+- [x] Parser validates exact record shapes, bounded dense arrays, and the safe data graph without invoking accessors.
+- [x] Parser reconstructs every known MajikMoney field and validates full product currency/invariant consistency.
+- [x] Runtime tests cover supported-field round-trip, malformed Money, unsupported versions, mixed currency, accessors, cycles, sparse arrays, unknown keys, and size boundaries.
+- [x] Compile-time tests cover the public V1 DTO and parser/serializer API.
+- [x] Unsupported future versions are rejected.
+- [x] Legacy MajikProduct 1.x serialization is rejected; no compatibility parser exists.
+- [ ] Phase 6 focused runtime/type tests and full npm run check have been executed against installed dependencies.
 
 ## Public package API
 
