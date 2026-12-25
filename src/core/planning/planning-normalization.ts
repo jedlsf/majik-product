@@ -131,7 +131,7 @@ export function normalizeSalesForecasts(
       expectedUnits < 0 ||
       expectedUnits > MAJIK_PRODUCT_LIMITS.maximumQuantity
     ) {
-      throw new RangeError(field + ".expectedUnits must be a non-negative finite number.");
+      throw new RangeError(field + ".expectedUnits must be non-negative, finite, and within the supported numeric range.");
     }
   }
 

@@ -167,10 +167,11 @@ export function readBoundedOwnDataArrayEntries(
     throw new TypeError(fieldName + " cannot be inspected safely.");
   }
   if (!isArray) throw new TypeError(fieldName + " must be an array.");
+  const arrayValue = value as object;
 
   let lengthDescriptor: PropertyDescriptor | undefined;
   try {
-    lengthDescriptor = Object.getOwnPropertyDescriptor(value, "length");
+    lengthDescriptor = Object.getOwnPropertyDescriptor(arrayValue, "length");
   } catch {
     throw new TypeError(fieldName + " has an unreadable array length.");
   }
@@ -184,7 +185,7 @@ export function readBoundedOwnDataArrayEntries(
 
   let keys: PropertyKey[];
   try {
-    keys = Reflect.ownKeys(value);
+    keys = Reflect.ownKeys(arrayValue);
   } catch {
     throw new TypeError(fieldName + " contains unreadable properties.");
   }
@@ -212,7 +213,7 @@ export function readBoundedOwnDataArrayEntries(
   for (let index = 0; index < length; index += 1) {
     let descriptor: PropertyDescriptor | undefined;
     try {
-      descriptor = Object.getOwnPropertyDescriptor(value, String(index));
+      descriptor = Object.getOwnPropertyDescriptor(arrayValue, String(index));
     } catch {
       throw new TypeError(fieldName + "[" + index + "] cannot be inspected safely.");
     }
