@@ -224,8 +224,17 @@ describe("MajikProduct inventory transitions", () => {
     const previousTimestamp = product.last_update;
 
     expect(() => product.fulfillReservedStock(3)).toThrow(/more units than are currently reserved/i);
-    expect(() => product.fulfillReservedStock(2 + 2)).toThrow(/more units than are currently on hand/i);
     expect(product.metadata.inventory).toBe(previousInventory);
+
+    const backorderedProduct = createProduct({
+      tracking: "tracked",
+      onHand: 1,
+      reserved: 2,
+      allowBackorder: true,
+      backorderLimit: 1
+    });
+    expect(() => backorderedProduct.fulfillReservedStock(2)).toThrow(/more units than are currently on hand/i);
+    expect(backorderedProduct.metadata.inventory).toMatchObject({ onHand: 1, reserved: 2 });
     expect(product.last_update).toBe(previousTimestamp);
   });
 

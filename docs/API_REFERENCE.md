@@ -1,6 +1,6 @@
 # MajikProduct API Reference
 
-This reference describes the merged Phase 1 foundation and the Phase 2 pricing/costing implementation in the current consolidated pull request. Inventory transitions, planning operations, financial projections, and product-protocol parsing remain planned for later phases. The legacy 1.x API is unsupported.
+This reference describes the merged Phase 0–2 foundation and the Phase 3 inventory implementation in the current consolidated pull request. Planning operations, financial projections, and product-protocol parsing remain planned for later phases. The legacy 1.x API is unsupported.
 
 ## Package entry points
 
@@ -45,6 +45,9 @@ One instance represents one independently sellable SKU or offer. An optional `fa
 | `unitProfit` | `MajikMoney` | Base unit price less derived unit cost |
 | `grossMargin` | `number` | Decimal ratio; 0.25 represents 25% |
 | `markupRatio` | `number` | Decimal ratio; 0.5 represents 50% |
+| `availableQuantity` | `number \| null` | Available unreserved units; null for untracked inventory |
+| `backorderedQuantity` | `number` | Reservations beyond on-hand stock when backorders are enabled |
+| `isOutOfStock` | `boolean` | True when tracked inventory has no available units |
 | `familyId` | `string \| undefined` | Optional family grouping key |
 | `capabilities` | `MajikSKUCapabilityRegistry<TCapability>` | Runtime-only optional capabilities |
 
@@ -66,7 +69,11 @@ The runtime capability registry is not included in product metadata or the inher
 | `setAttributes(attributes)` | Replace the typed JSON attributes with a detached safe projection |
 | `setFamilyId(familyId?)` | Set or clear the optional family grouping identifier |
 | `setCosting(costing)` | Replace costing configuration; does not calculate unit cost |
-| `setInventory(inventory)` | Replace tracked/untracked inventory policy; does not perform stock transitions |
+| `setInventory(inventory)` | Replace tracked/untracked inventory policy |
+| `adjustStock(delta)` | Apply a signed non-zero safe-integer stock adjustment |
+| `reserveStock(quantity)` | Reserve a positive safe-integer quantity |
+| `releaseReservedStock(quantity)` | Release a positive safe-integer quantity from reservations |
+| `fulfillReservedStock(quantity)` | Fulfil reserved stock by decreasing both on-hand and reserved counts |
 | `setPlanning(planning)` | Replace sales forecasts and supply plans as separate collections |
 | `updateProduct(update)` | Apply a MajikSKU-compatible shallow update with validation and rollback |
 | `validateSelf()` | Combine inherited SKU validation and product-specific validation |
@@ -131,7 +138,7 @@ The factory never generates or finalizes IDs.
 - `ProductSalesForecast`: expected units and optional blended average selling price.
 - `ProductSupplyPlan`: planned units for a calendar month.
 
-Phase 2 adds tier normalization and selection, cost-component CRUD, and derived unit cost/profit/margin/markup. Stock transitions, planning CRUD, and finance projections remain deferred.
+Phase 2 adds tier normalization and selection, cost-component CRUD, and derived unit cost/profit/margin/markup. Phase 3 adds inventory availability, backorder calculations, and validated stock transitions. Planning CRUD and finance projections remain deferred.
 
 ## Phase 2 pricing and costing
 
@@ -144,6 +151,19 @@ Phase 2 adds tier normalization and selection, cost-component CRUD, and derived 
 - Gross margin and markup are decimal ratios, not percentage values. For example, `0.25` represents 25%.
 - Price, tier, and cost amounts must use the product base-price currency. No implicit currency conversion is performed.
 - All cost and profitability values are derived on demand; no subtotals or ratio caches are stored.
+
+## Phase 3 inventory
+
+- `availableQuantity` is `null` for untracked inventory and otherwise `max(0, onHand - reserved)`.
+- `backorderedQuantity` is zero for untracked inventory and when backorders are disabled; otherwise it is `max(0, reserved - onHand)`.
+- `isOutOfStock` is false for untracked inventory and true when tracked inventory has no unreserved on-hand units.
+- `adjustStock(delta)` accepts a non-zero signed safe integer. The resulting on-hand count must remain a non-negative safe integer and any backorder must comply with policy.
+- `reserveStock(quantity)`, `releaseReservedStock(quantity)`, and `fulfillReservedStock(quantity)` require positive safe integers.
+- Reservations may exceed on-hand stock only when `allowBackorder` is true and the resulting backorder does not exceed `backorderLimit`, when configured.
+- Release decreases only reserved units and cannot release more than the current reservation count.
+- Fulfilment decreases both on-hand and reserved counts. It cannot fulfil more than either count, so outstanding backorders must wait for stock replenishment.
+- All transitions validate the proposed replacement before committing. Failed transitions preserve inventory and `last_update`; successful transitions use the existing product timestamp update boundary.
+- Stock operations reject untracked inventory. These methods update aggregate counters only and do not provide order-level idempotency, transaction records, warehouse allocation, or multi-location inventory.
 
 ## Validation
 
@@ -173,7 +193,6 @@ Import from `@thezelijah/majik-product/utils` or the package root.
 
 ## Deferred phases
 
-- Phase 3: stock availability, backorder quantities, stock adjustments, reservations, release, and fulfilment.
 - Phase 4: planning insert/update/lookup/sorting operations.
 - Phase 5: uncached financial projections and explicit adjustments.
 - Phase 6: versioned money-aware product JSON DTOs, parser, and round-trip behavior.

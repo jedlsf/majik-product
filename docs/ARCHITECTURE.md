@@ -126,7 +126,11 @@ Product-level methods replace the relevant pricing or costing substructure throu
 
 ## Inventory semantics
 
-Tracked inventory uses onHand, reserved, allowBackorder, and optional backorderLimit. Untracked inventory is explicitly discriminated. Available quantity and backordered quantity are derived. Reservation operations are aggregate state transitions and are not a substitute for an order-level reservation ledger, idempotency key, or multi-warehouse transaction system.
+Tracked inventory uses onHand, reserved, allowBackorder, and optional backorderLimit. Untracked inventory is explicitly discriminated. For untracked products, availableQuantity is null, backorderedQuantity is zero, and isOutOfStock is false. For tracked products, availableQuantity is max(0, onHand - reserved), backorderedQuantity is max(0, reserved - onHand) when backorders are enabled, and isOutOfStock is true when no units are available.
+
+Stock adjustments accept a non-zero signed safe integer and cannot underflow or exceed the safe-integer boundary. Reservation, release, and fulfilment quantities are positive safe integers. A reservation may exceed on-hand stock only when backorders are enabled and the resulting backorder remains within the optional limit. Releasing reservations reduces only reserved units. Fulfilment reduces both on-hand and reserved units and cannot exceed either count. A backordered reservation therefore cannot be fulfilled until stock is replenished.
+
+Each operation derives a detached next inventory object and sends it through the normal product update boundary. Invalid candidates never replace current metadata or advance the update timestamp. Untracked inventory rejects stock operations rather than treating them as no-ops. These operations update aggregate counters only; the integrating application owns transaction identity, persistence, order-level idempotency, warehouse allocation, and multi-location coordination.
 
 ## Planning semantics
 

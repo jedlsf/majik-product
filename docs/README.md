@@ -4,7 +4,7 @@ Welcome to the documentation for @thezelijah/majik-product.
 
 ## Current implementation status
 
-Phase 0 (package and architecture foundation) is merged. Phase 1 (product contracts, MajikSKU subclass, factory, capability registry, and product validation) is implemented in the current pull request and awaits review/verification. The remaining product operations and the versioned product JSON protocol are deferred to later roadmap phases.
+Phases 0–2 (package foundation, MajikSKU subclass, pricing, and costing) are merged. Phase 3 inventory availability and stock transitions are implemented in the current pull request; focused runtime/type tests and the full check remain pending local verification. Planning operations, financial projections, and the versioned product JSON protocol are deferred to later phases.
 
 The legacy MajikProduct 1.x API and serialized shape are unsupported. Documentation must not imply compatibility with them.
 
@@ -12,7 +12,7 @@ The legacy MajikProduct 1.x API and serialized shape are unsupported. Documentat
 
 | Document | Purpose |
 | --- | --- |
-| [Package README](../README.md) | Overview, currently implemented Phase 1 usage, and product concepts |
+| [Package README](../README.md) | Overview, implemented Phase 0–3 usage, and product concepts |
 | [Masterplan](../MASTERPLAN.md) | Product vision, scope, domain boundaries, and acceptance criteria |
 | [Roadmap](../ROADMAP.md) | Phased implementation and release milestones |
 | [Implementation checklist](../CHECKLIST.md) | Task-level completion and verification checklist |

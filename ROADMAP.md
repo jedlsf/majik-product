@@ -1,6 +1,6 @@
 # MajikProduct — Roadmap
 
-**Current state:** Phases 0 and 1 are merged. Phase 2 pricing and costing is implemented in the current consolidated pull request; its exit checks remain pending verification against installed dependencies.
+**Current state:** Phases 0–2 are merged. Phase 3 inventory is implemented in the current consolidated pull request; its runtime/type test execution and full check remain pending verification against the lockfile-installed dependencies.
 
 This roadmap tracks the V2 rewrite. It is organized by independently reviewable capabilities rather than legacy file boundaries.
 
@@ -44,20 +44,23 @@ This roadmap tracks the V2 rewrite. It is organized by independently reviewable 
 - [x] Reject mixed currency and invalid monetary/quantity inputs through complete product validation.
 - [ ] Execute the Phase 2 runtime/type tests and full check sequence against the lockfile-installed dependencies.
 
-**Exit criteria:** Boundary tests pass for tier selection and cost aggregation; all money arithmetic uses MajikMoney. The feature implementation is present in the current PR; test execution remains pending.
+**Status:** Phase 2 implementation is merged in PR #4; verification remains pending.
+
+**Exit criteria:** Boundary tests pass for tier selection and cost aggregation; all money arithmetic uses MajikMoney. Test execution remains pending.
 
 ## Phase 3 — Inventory
 
-**Outcome:** A clear stock model with safe transitions.
+**Outcome:** A clear stock model with safe, atomic transitions.
 
-- [ ] Implement tracked and untracked inventory states.
-- [ ] Derive available and backordered quantities.
-- [ ] Implement stock adjustment.
-- [ ] Implement reserve, release, and fulfil transitions.
-- [ ] Enforce backorder policy and optional limits.
-- [ ] Ensure invalid transitions leave state unchanged.
+- [x] Preserve discriminated tracked and untracked inventory states.
+- [x] Derive available quantity, backordered quantity, and out-of-stock state.
+- [x] Implement signed stock adjustment with safe-integer and underflow checks.
+- [x] Implement reservation, release, and fulfil transitions.
+- [x] Enforce backorder permission and optional limits.
+- [x] Add atomic candidate-state validation and rollback coverage.
+- [ ] Execute Phase 3 runtime/type tests and the full check sequence against lockfile-installed dependencies.
 
-**Exit criteria:** Tests cover integer quantity boundaries, stock underflow, reservation overage, backorder limits, and state rollback.
+**Exit criteria:** Tests cover integer quantity boundaries, stock underflow/overflow, reservation overage, backorder limits, fulfilment/release underflow, and state/timestamp rollback. Test execution remains pending.
 
 ## Phase 4 — Sales forecasts and supply plans
 

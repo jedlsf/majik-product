@@ -146,12 +146,12 @@
 - availableQuantity: number | null, backorderedQuantity: number, isOutOfStock: boolean.
 - setInventory(inventory): this, adjustStock(delta): this, reserveStock(quantity): this, releaseReservedStock(quantity): this, fulfillReservedStock(quantity): this.
 
-- [ ] Step 1: Test untracked/tracked state, availability, reservation, release, fulfilment, stock adjustment, and zero stock.
-- [ ] Step 2: Test oversubscription with backorders disabled/enabled/limited, fulfilment underflow, and release underflow.
-- [ ] Step 3: Run focused tests and confirm failure.
-- [ ] Step 4: Implement validated next-state transitions with safe-integer invariants.
-- [ ] Step 5: Verify failed transitions leave prior state unchanged and successful transitions touch the update timestamp.
-- [ ] Step 6: Run focused tests and typecheck, then commit inventory.
+- [x] Step 1: Add tests for untracked/tracked state, derived availability, backorders, reservation, release, fulfilment, stock adjustment, and zero stock.
+- [x] Step 2: Add tests for oversubscription with backorders disabled/enabled/limited, fulfilment underflow, release underflow, overflow, and invalid quantities.
+- [ ] Step 3: Execute focused tests and confirm expected failures before implementation.
+- [x] Step 4: Implement pure inventory transitions and chainable product methods with safe-integer invariants.
+- [ ] Step 5: Execute tests proving failed transitions preserve state/timestamps and successful transitions update timestamps.
+- [ ] Step 6: Run focused tests and typecheck against installed dependencies.
 
 ## Task 6: Implement calendar helpers, sales forecasts, and supply planning
 
