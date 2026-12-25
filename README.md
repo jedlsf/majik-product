@@ -25,7 +25,7 @@ MajikSKU owns common identity, name, slug, category, SKU code, descriptions, pho
 
 MajikProduct extends MajikSKU directly. It preserves MajikSKU's shallow update, validation, timestamp, and rollback behavior with a Money-aware product update boundary, because MajikSKU's generic JSON-data walker cannot inspect Decimal internals inside live MajikMoney instances.
 
-MajikMoney is the only monetary representation used by product pricing, costing, and planning contracts. Values participating in the same product configuration must use the base-price currency. Currency conversion is never implicit.
+MajikMoney is the only monetary representation used by product pricing, costing, planning, and financial-projection contracts. Values participating in the same product configuration must use the base-price currency. Currency conversion is never implicit.
 
 ## Phase 1 quick start
 
