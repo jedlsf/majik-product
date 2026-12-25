@@ -8,10 +8,9 @@ MajikProduct models one independently sellable product or offer per record. It p
 
 The legacy 1.x implementation is unsupported and has been removed. The V2 rewrite is being delivered in roadmap phases with no backwards-compatibility layer.
 
-- Phase 0 (package and architecture foundation) is merged.
-- Phase 1 (typed product model, factory, MajikSKU integration, capability registry, and composed validation) is merged.
-- Phase 2 (quantity pricing, cost aggregation, and derived unit profitability) is implemented in the current consolidated pull request.
-- Pricing/costing operations, inventory transitions, planning operations, financial projections, and the product JSON protocol remain later phases.
+- Phases 0–2 (package foundation, MajikSKU integration, pricing, and costing) are merged.
+- Phase 3 (inventory availability, stock adjustments, reservations, releases, and fulfilment) is implemented in the current consolidated pull request.
+- Planning operations, financial projections, and the product JSON protocol remain later phases.
 - The V2 package has not been published. Install it only after the 2.0.0 release is announced.
 
 ## One independently sellable product per record
@@ -118,7 +117,34 @@ The Phase 1 contracts define:
 - **Attributes:** typed, bounded JSON-compatible data.
 - **Settings:** the built-in draft/active/archived/discontinued lifecycle and private/public/unlisted visibility values.
 
-Phase 1 defines and validates these structures and provides atomic replacement methods. Phase 2 adds normalized quantity-tier selection, component line-cost aggregation, and on-demand unit profitability metrics. Reservation/fulfilment transitions, planning lookup operations, and financial projections remain later phases.
+Phase 1 defines and validates the product structures and atomic replacement methods. Phase 2 adds normalized quantity-tier selection, component line-cost aggregation, and on-demand unit profitability metrics. Phase 3 implements tracked inventory availability, backorder calculations, stock adjustments, reservations, releases, and fulfilment. Planning lookup operations and financial projections remain later phases.
+
+## Phase 3 inventory
+
+Inventory is either explicitly untracked or tracked. For untracked products, `availableQuantity` is `null`, `backorderedQuantity` is `0`, and `isOutOfStock` is `false`. For tracked products, availability is `max(0, onHand - reserved)`; backorders are `max(0, reserved - onHand)` when backorders are enabled.
+
+Stock transitions accept safe-integer quantities. `adjustStock(delta)` uses a non-zero signed delta, `reserveStock(quantity)` increases the reserved count, `releaseReservedStock(quantity)` reduces it, and `fulfillReservedStock(quantity)` reduces both on-hand and reserved stock. Every transition validates the candidate state before replacing inventory. Backorder permission and the optional `backorderLimit` are enforced, and rejected transitions leave inventory and timestamps unchanged.
+
+```ts
+product.setInventory({
+  tracking: "tracked",
+  onHand: 25,
+  reserved: 0,
+  allowBackorder: false
+});
+
+product
+  .reserveStock(4)
+  .fulfillReservedStock(2)
+  .releaseReservedStock(2)
+  .adjustStock(10);
+
+const available = product.availableQuantity; // 33
+const backordered = product.backorderedQuantity; // 0
+const outOfStock = product.isOutOfStock; // false
+```
+
+These methods update aggregate counters only. They do not provide an order-level reservation ledger, idempotency, warehouse allocation, or multi-location stock management. The consuming application remains responsible for transaction identity, persistence, and coordination.
 
 ## Versioning and serialization
 

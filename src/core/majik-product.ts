@@ -42,6 +42,15 @@ import {
   calculateUnitCost,
   calculateUnitProfit
 } from "./costing/index.js";
+import {
+  adjustInventoryStock,
+  fulfillInventoryStock,
+  getAvailableQuantity,
+  getBackorderedQuantity,
+  getIsOutOfStock,
+  releaseInventoryStock,
+  reserveInventoryStock
+} from "./inventory/index.js";
 import { validateProduct } from "./validation/product-validation.js";
 import {
   assertSafeProductDataGraph,
@@ -596,6 +605,48 @@ export class MajikProduct<
   setCosting(costing: ProductCosting): this {
     const copied = cloneProductData(costing);
     return this.updateMetadata({ costing: copied } as Partial<ProductMetadata<TType, TAttributes>>);
+  }
+
+  /** Available unreserved units, or null when inventory is untracked. */
+  get availableQuantity(): number | null {
+    this.assertValid();
+    return getAvailableQuantity(this.metadata.inventory);
+  }
+
+  /** Units reserved beyond on-hand stock under the current backorder policy. */
+  get backorderedQuantity(): number {
+    this.assertValid();
+    return getBackorderedQuantity(this.metadata.inventory);
+  }
+
+  /** Whether a tracked product has no currently available units. */
+  get isOutOfStock(): boolean {
+    this.assertValid();
+    return getIsOutOfStock(this.metadata.inventory);
+  }
+
+  /** Apply a signed stock receipt or reduction; reductions cannot underflow stock. */
+  adjustStock(delta: number): this {
+    this.assertValid();
+    return this.setInventory(adjustInventoryStock(this.metadata.inventory, delta));
+  }
+
+  /** Reserve a positive safe-integer quantity under the configured backorder policy. */
+  reserveStock(quantity: number): this {
+    this.assertValid();
+    return this.setInventory(reserveInventoryStock(this.metadata.inventory, quantity));
+  }
+
+  /** Release a positive safe-integer quantity from the reserved count. */
+  releaseReservedStock(quantity: number): this {
+    this.assertValid();
+    return this.setInventory(releaseInventoryStock(this.metadata.inventory, quantity));
+  }
+
+  /** Fulfil reserved units by decreasing both on-hand and reserved quantities. */
+  fulfillReservedStock(quantity: number): this {
+    this.assertValid();
+    return this.setInventory(fulfillInventoryStock(this.metadata.inventory, quantity));
   }
 
   /** Replace the product's tracked or untracked inventory policy. */

@@ -68,15 +68,16 @@ This checklist tracks the approved V2 rewrite. Do not mark work complete until t
 
 ## Inventory
 
-- [ ] Tracked and untracked inventory are discriminated.
-- [ ] Tracked on-hand and reserved quantities use safe integers.
-- [ ] Available quantity is derived.
-- [ ] Backordered quantity is derived.
-- [ ] Stock adjustments validate bounds.
-- [ ] Reserve, release, and fulfil operations preserve invariants.
-- [ ] Backorder permission and optional limit are enforced.
-- [ ] Failed inventory operations do not mutate current state.
-- [ ] Inventory is not conflated with planned supply or sales forecasts.
+- [x] Tracked and untracked inventory are discriminated.
+- [x] Tracked on-hand and reserved quantities use safe integers.
+- [x] Available quantity is derived; untracked inventory reports null.
+- [x] Backordered quantity and out-of-stock state are derived.
+- [x] Signed stock adjustments validate safe-integer bounds and prevent underflow.
+- [x] Reserve, release, and fulfil operations preserve stock/reservation invariants.
+- [x] Backorder permission and optional limit are enforced.
+- [x] Candidate-state transitions are atomic; failure preserves inventory and timestamps.
+- [x] Inventory remains separate from planned supply and sales forecasts.
+- [ ] Phase 3 focused runtime/type tests and full npm run check have been executed against installed dependencies.
 
 ## Planning and finance
 
