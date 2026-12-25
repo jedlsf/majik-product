@@ -64,7 +64,7 @@ import {
   normalizeSupplyPlans
 } from "./planning/index.js";
 import { calculateMonthlyProjection } from "./finance/index.js";
-import { serializeProductMetadata } from "./serialization/index.js";
+import { serializeProductMetadata, serializeProductSettings } from "./serialization/index.js";
 import { validateProduct } from "./validation/product-validation.js";
 import {
   assertSafeProductDataGraph,
@@ -828,7 +828,7 @@ export class MajikProduct<
       timestamp: baseProjection.timestamp,
       last_update: baseProjection.last_update,
       metadata: serializeProductMetadata(this.metadata),
-      settings: cloneProductData(this.settings)
+      settings: serializeProductSettings(this.settings)
     };
     const safeProjection = createSafeProductDataProjection(dto, "MajikProduct JSON");
     if (!isPlainRecord(safeProjection)) {
