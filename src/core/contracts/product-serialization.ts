@@ -1,7 +1,5 @@
 import type { MajikMoneyJSON } from "@thezelijah/majik-money";
-import type {
-  MajikSKUBaseJSON
-} from "@thezelijah/majik-sku/majik-sku";
+import { MAJIK_SKU_BASE_SCHEMA_VERSION } from "@thezelijah/majik-sku/majik-sku";
 import type {
   ProductCostComponent,
   ProductCosting,
@@ -86,10 +84,19 @@ export type MajikProductJSON<
   TType extends string = ProductType,
   TId extends string = ProductId,
   TAttributes extends ProductAttributes = ProductAttributes
-> = Omit<
-  MajikSKUBaseJSON<ProductMetadata<TType, TAttributes>, ProductSettings, TId>,
-  "metadata"
-> & {
+> = {
   readonly schemaVersion: typeof MAJIK_PRODUCT_SCHEMA_VERSION;
+  readonly baseSchemaVersion: typeof MAJIK_SKU_BASE_SCHEMA_VERSION;
+  readonly __type: "MajikProduct";
+  readonly __object: "json";
+  readonly id: TId;
+  readonly slug: string;
+  readonly name: string;
+  readonly category: string;
+  readonly type: TType;
+  readonly status: ProductSettings["status"];
+  readonly timestamp: string;
+  readonly last_update: string;
   readonly metadata: ProductDeepReadonly<ProductMetadataJSON<TType, TAttributes>>;
+  readonly settings: ProductDeepReadonly<ProductSettings>;
 };
