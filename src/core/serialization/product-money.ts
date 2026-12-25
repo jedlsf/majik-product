@@ -86,7 +86,8 @@ export function serializeProductMoney(value: MajikMoney, field: string): MajikPr
     throw new TypeError(field + " must contain a readable currency code.");
   }
   const code: unknown = codeDescriptor.value;
-  const amount = MajikMoney.prototype.toMinorString.call(value);
+  const rawAmount = MajikMoney.prototype.toMinorString.call(value);
+  const amount = rawAmount === "-0" ? "0" : rawAmount;
   if (
     typeof code !== "string" ||
     !Object.prototype.hasOwnProperty.call(CURRENCIES, code) ||
