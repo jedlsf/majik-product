@@ -236,7 +236,9 @@ function assertJsonValue(
       fail(field, "exceeds the maximum object property count");
     }
     for (const key of keys) {
-      if (typeof key !== "string") fail(field, "cannot contain symbol keys");
+      if (typeof key !== "string" || key === "toJSON") {
+        fail(field, "cannot contain symbol keys or reserved toJSON properties");
+      }
       let descriptor: PropertyDescriptor | undefined;
       try {
         descriptor = Object.getOwnPropertyDescriptor(value, key);
