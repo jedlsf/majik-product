@@ -81,7 +81,7 @@ export interface ProductSupplyPlan {
   readonly plannedUnits: number;
 }
 
-/** Separate sales forecasts and supply plans. Neither represents actual inventory. */
+/** Separate, month-unique chronological sales forecasts and supply plans; neither represents actual inventory. */
 export interface ProductPlanning {
   readonly salesForecasts: readonly ProductSalesForecast[];
   readonly supplyPlans: readonly ProductSupplyPlan[];

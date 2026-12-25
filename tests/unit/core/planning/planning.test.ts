@@ -129,6 +129,20 @@ describe("MajikProduct sales forecast and supply planning", () => {
     ]);
   });
 
+  it("clears either planning collection with an empty replacement", () => {
+    const product = createProduct();
+    product.setSalesForecastEntry({ month: month("2027-01"), expectedUnits: 1 });
+    product.setSupplyPlanEntry({ month: month("2027-01"), plannedUnits: 2 });
+
+    product.setSalesForecast([]);
+    expect(product.metadata.planning.salesForecasts).toEqual([]);
+    expect(product.metadata.planning.supplyPlans).toHaveLength(1);
+
+    product.setSupplyPlan([]);
+    expect(product.metadata.planning.supplyPlans).toEqual([]);
+    expect(product.metadata.planning.salesForecasts).toEqual([]);
+  });
+
   it("upserts a supply plan by month and keeps the collection sorted", () => {
     const product = createProduct();
     product.setSupplyPlan([

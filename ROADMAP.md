@@ -60,6 +60,8 @@ This roadmap tracks the V2 rewrite. It is organized by independently reviewable 
 - [x] Add atomic candidate-state validation and rollback coverage.
 - [ ] Execute Phase 3 runtime/type tests and the full check sequence against lockfile-installed dependencies.
 
+**Status:** Phase 3 implementation is merged in PR #5; execution of its focused tests and full check remains pending.
+
 **Exit criteria:** Tests cover integer quantity boundaries, stock underflow/overflow, reservation overage, backorder limits, fulfilment/release underflow, and state/timestamp rollback. Test execution remains pending.
 
 ## Phase 4 — Sales forecasts and supply plans
