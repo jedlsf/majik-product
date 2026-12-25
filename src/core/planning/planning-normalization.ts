@@ -29,7 +29,7 @@ function normalizeMonths<T extends { readonly month: string }>(
     if (entry === undefined || typeof entry !== "object" || entry === null) {
       throw new TypeError(label + "[" + index + "] must be a plain entry object.");
     }
-    if (!isValidProductMonth(entry.month)) {
+    if (typeof entry.month !== "string" || !isValidProductMonth(entry.month)) {
       throw new TypeError(label + "[" + index + "].month must be a canonical YYYY-MM month.");
     }
     if (seen.has(entry.month)) {

@@ -296,7 +296,10 @@ describe("MajikProduct sales forecast and supply planning", () => {
       { month: month("2027-02"), expectedUnits: 2 }
     ]);
     const [first, second] = product.metadata.planning.salesForecasts;
-    product.metadata.planning.salesForecasts = [second!, first!] as never;
+    const mutablePlanning = product.metadata.planning as unknown as {
+      salesForecasts: Array<(typeof product.metadata.planning.salesForecasts)[number]>;
+    };
+    mutablePlanning.salesForecasts = [second!, first!];
 
     expect(() => product.assertValid()).toThrow(/ascending month/i);
   });
@@ -340,11 +343,12 @@ describe("MajikProduct sales forecast and supply planning", () => {
         return "2027-01";
       }
     });
+    Object.defineProperty(unsafe, "expectedUnits", {
+      value: 1,
+      enumerable: true
+    });
 
-    expect(() => product.setSalesForecast([{
-      ...unsafe,
-      expectedUnits: 1
-    } as never])).toThrow();
+    expect(() => product.setSalesForecast([unsafe as never])).toThrow();
     expect(getterCalls).toBe(0);
   });
 });
