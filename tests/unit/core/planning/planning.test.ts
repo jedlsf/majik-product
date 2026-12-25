@@ -366,6 +366,18 @@ describe("MajikProduct sales forecast and supply planning", () => {
     });
 
     expect(() => product.setSalesForecast([unsafe as never])).toThrow();
+
+    const unsafeEntries: unknown[] = [];
+    Object.defineProperty(unsafeEntries, "0", {
+      enumerable: true,
+      configurable: true,
+      get() {
+        getterCalls += 1;
+        return { month: month("2027-01"), expectedUnits: 1 };
+      }
+    });
+
+    expect(() => product.setSalesForecast(unsafeEntries as never)).toThrow();
     expect(getterCalls).toBe(0);
   });
 });
