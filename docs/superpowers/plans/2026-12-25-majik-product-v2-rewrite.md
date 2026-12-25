@@ -163,12 +163,12 @@
 - setSupplyPlan(entries), setSupplyPlanEntry(entry).
 - getSalesForecast(month), getSupplyPlan(month).
 
-- [ ] Step 1: Test strict YYYY-MM validation, year rollover, invalid months, and chronological sorting.
-- [ ] Step 2: Test fractional forecast quantities separately from integer inventory, one entry per month, non-negative quantities, blended selling-price currency, and empty plans.
-- [ ] Step 3: Run focused tests and confirm failure.
-- [ ] Step 4: Implement pure month/plan helpers and validated product methods.
-- [ ] Step 5: Confirm forecasts and supply values remain distinct from inventory stock.
-- [ ] Step 6: Run focused tests and typecheck, then commit planning.
+- [x] Step 1: Add tests for canonical YYYY-MM validation, year rollover, invalid months, and chronological sorting.
+- [x] Step 2: Add tests for fractional planning quantities, unique months, non-negative values, blended-price currency, empty plans, collection limits, detached lookups, and atomic updates.
+- [ ] Step 3: Execute the focused tests and confirm expected failures before implementation.
+- [x] Step 4: Implement planning normalization, chronological ordering, replacement/upsert/lookup methods, and complete product validation.
+- [x] Step 5: Keep sales forecasts, supply plans, and tracked inventory as separate collections with separate quantity rules.
+- [ ] Step 6: Run focused tests and typecheck against installed dependencies.
 
 ## Task 7: Implement financial calculations and monthly projections
 

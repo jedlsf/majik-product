@@ -1,6 +1,6 @@
 # MajikProduct — Roadmap
 
-**Current state:** Phases 0–2 are merged. Phase 3 inventory is implemented in the current consolidated pull request; its runtime/type test execution and full check remain pending verification against the lockfile-installed dependencies.
+**Current state:** Phases 0–3 are merged. Phase 4 sales forecast and supply planning operations are implemented in the current consolidated pull request; Phase 4 runtime/type test execution and the full check remain pending verification against lockfile-installed dependencies.
 
 This roadmap tracks the V2 rewrite. It is organized by independently reviewable capabilities rather than legacy file boundaries.
 
@@ -64,16 +64,18 @@ This roadmap tracks the V2 rewrite. It is organized by independently reviewable 
 
 ## Phase 4 — Sales forecasts and supply plans
 
-**Outcome:** Planning models that cannot be confused with actual stock or each other.
+**Outcome:** Chronologically normalized planning models that remain distinct from actual stock.
 
-- [ ] Implement strict YYYY-MM helpers.
-- [ ] Implement monthly expected sales quantities and optional blended selling price.
-- [ ] Implement monthly planned supply/capacity quantities.
-- [ ] Enforce one normalized entry per month.
-- [ ] Support insert, update, replacement, and lookup operations.
-- [ ] Test fractional planning quantities separately from tracked stock units.
+- [x] Reuse strict canonical YYYY-MM month helpers.
+- [x] Support monthly expected sales quantities and optional blended selling price.
+- [x] Support monthly planned supply/capacity quantities.
+- [x] Enforce one normalized entry per month and chronological sorting.
+- [x] Support per-collection replacement, per-month insert/upsert, and lookup operations.
+- [x] Keep fractional planning quantities distinct from safe-integer tracked stock quantities.
+- [x] Validate blended selling-price currency and non-negative monetary values.
+- [ ] Execute Phase 4 runtime/type tests and the full check sequence against lockfile-installed dependencies.
 
-**Exit criteria:** Month boundaries, duplicate periods, sorting, and quantity semantics are covered by tests.
+**Exit criteria:** Month boundaries, duplicate periods, chronological sorting, fractional quantities, currency constraints, and collection separation are covered by tests. Test execution remains pending.
 
 ## Phase 5 — Product-level financial modelling
 

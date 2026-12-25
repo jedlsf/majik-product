@@ -79,13 +79,19 @@ This checklist tracks the approved V2 rewrite. Do not mark work complete until t
 - [x] Inventory remains separate from planned supply and sales forecasts.
 - [ ] Phase 3 focused runtime/type tests and full npm run check have been executed against installed dependencies.
 
-## Planning and finance
+## Planning
 
-- [ ] Months use strict YYYY-MM.
-- [ ] Forecast quantities are distinct from stock quantities.
-- [ ] Supply plan quantities are distinct from sales forecasts.
-- [ ] One normalized plan entry exists per month.
-- [ ] Monthly forecast may provide a blended average selling price.
+- [x] Months use strict canonical YYYY-MM.
+- [x] Forecast quantities are distinct from integer stock quantities and allow finite fractions.
+- [x] Supply plan quantities are distinct from sales forecasts and inventory.
+- [x] Each collection has one normalized entry per month, sorted chronologically.
+- [x] Monthly forecasts may provide a blended average selling price in the product currency.
+- [x] Per-month upsert, full replacement, and lookup operations are available.
+- [x] Invalid months, duplicates, negative/non-finite quantities, and mixed currencies are rejected atomically.
+- [ ] Phase 4 focused runtime/type tests and full npm run check have been executed against installed dependencies.
+
+## Finance
+
 - [ ] Monthly revenue does not treat aggregate units as one quantity-tier order.
 - [ ] Unit financial calculations use MajikMoney.
 - [ ] Monthly gross revenue, projected COGS, gross profit, and margin are calculated.
