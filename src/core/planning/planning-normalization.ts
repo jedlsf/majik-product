@@ -128,7 +128,8 @@ export function normalizeSalesForecasts(
     if (
       typeof expectedUnits !== "number" ||
       !Number.isFinite(expectedUnits) ||
-      expectedUnits < 0
+      expectedUnits < 0 ||
+      expectedUnits > MAJIK_PRODUCT_LIMITS.maximumQuantity
     ) {
       throw new RangeError(field + ".expectedUnits must be a non-negative finite number.");
     }
@@ -156,7 +157,8 @@ export function normalizeSupplyPlans(
     if (
       typeof plannedUnits !== "number" ||
       !Number.isFinite(plannedUnits) ||
-      plannedUnits < 0
+      plannedUnits < 0 ||
+      plannedUnits > MAJIK_PRODUCT_LIMITS.maximumQuantity
     ) {
       throw new RangeError(field + ".plannedUnits must be a non-negative finite number.");
     }
