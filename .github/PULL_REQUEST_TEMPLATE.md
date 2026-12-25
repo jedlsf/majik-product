@@ -52,8 +52,9 @@ Describe the change and the user-facing or maintainer-facing outcome.
 - [ ] npm run typecheck — passed.
 - [ ] npm test — passed.
 - [ ] npm run build — passed.
+- [ ] npm run test:package — passed.
+- [ ] npm run check:docs — passed.
 - [ ] npm run check — passed.
-- [ ] Package tarball/export smoke test — passed where package metadata or exports changed.
 
 Do not check commands that were not actually run. Record blocked verification below.
 
