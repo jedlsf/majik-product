@@ -210,7 +210,7 @@ export class MajikProduct<
   override readonly __type = "MajikProduct";
 
   /** Runtime-only capabilities; they are intentionally not part of product JSON. */
-  readonly capabilities: MajikSKUCapabilityRegistry<TCapability>;
+  readonly capabilities!: MajikSKUCapabilityRegistry<TCapability>;
 
   constructor(init: ProductInit<TType, TId, TAttributes, TCapability>) {
     super(createMajikSKUCompatibleInit(init));
