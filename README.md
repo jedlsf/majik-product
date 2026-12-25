@@ -1,5 +1,9 @@
 # MajikProduct
 
+[![Developed by Zelijah](https://img.shields.io/badge/Developed%20by-Zelijah-red?logo=github&logoColor=white&style=for-the-badge)](https://thezelijah.world) ![GitHub Sponsors](https://img.shields.io/github/sponsors/jedlsf?style=for-the-badge&label=Sponsors&link=https%3A%2F%2Fgithub.com%2Fsponsors%2Fjedlsf)
+
+![npm](https://img.shields.io/npm/v/@thezelijah/majik-product) ![npm downloads](https://img.shields.io/npm/dm/@thezelijah/majik-product) [![Socket Badge](https://badge.socket.dev/npm/package/@thezelijah/majik-product)](https://badge.socket.dev/npm/package/@thezelijah/majik-product) [![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](https://opensource.org/licenses/Apache-2.0) ![TypeScript](https://img.shields.io/badge/TypeScript-Ready-blue)
+
 **A typed product-domain model for pricing, costing, inventory, planning, and product-level financial estimates.**
 
 MajikProduct extends [MajikSKU](https://github.com/jedlsf/majik-sku) and uses [MajikMoney](https://github.com/jedlsf/majik-money) for every monetary value. It gives applications one consistent model for an independently sellable product or offer, whether that offering belongs to an ecommerce catalog, a retail store, a digital marketplace, a service business, or a ticketing platform.
@@ -120,10 +124,30 @@ MajikProduct provides building blocks for an application; it does not replace th
 
 Internal source paths are not supported package imports.
 
+## Related projects
+
+- [MajikSKU](https://github.com/jedlsf/majik-sku) — strongly typed foundation for building your own product, service, subscription, and catalog models.
+- [MajikKey](https://github.com/Majikah/majik-key) — cryptographic identity and key management.
+
+---
+
 ## License
 
-Apache-2.0. See [LICENSE](./LICENSE).
+[Apache-2.0](LICENSE) — free for personal and commercial use.
 
-## Maintainer
+---
 
-Created and maintained by [Zelijah](https://github.com/jedlsf).
+## Author and maintenance
+
+Created and maintained independently by **Zelijah**.
+
+- **GitHub**: [github.com/jedlsf](https://github.com/jedlsf)
+  
+- **Project repository**: [github.com/jedlsf/majik-sku](https://github.com/jedlsf/majik-product)
+  
+- **Personal website**: [thezelijah.world](https://www.thezelijah.world)
+
+## Support
+
+- For usage questions and ordinary bug reports, use [GitHub Issues](https://github.com/jedlsf/majik-product/issues).
+- For security-sensitive reports, follow the [Security Policy](./SECURITY.md).
