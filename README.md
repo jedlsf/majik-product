@@ -229,6 +229,8 @@ Discounts, returns, and allowances reduce net revenue. Projected COGS is based o
 
 A missing forecast produces zero expected units and zero forecast-derived monetary totals in the product currency. Supply coverage is reported separately: `plannedUnits` and `supplyGapUnits` are `null` when no supply plan exists, rather than treating missing plan data as zero capacity. When a plan exists, the gap is `max(0, expectedUnits - plannedUnits)`.
 
+The focused and root public facades also export `calculateUnitProfit`, `calculateGrossMargin`, and `calculateMarkupRatio` for standalone unit-level calculations. Ratio results are decimal values, and mixed currencies are rejected even at zero-value boundaries.
+
 Convenience methods `getProjectedGrossRevenue(month)`, `getProjectedCOGS(month)`, and `getProjectedGrossProfit(month)` return `MajikMoney`. The existing `unitProfit`, `grossMargin`, and `markupRatio` properties remain derived from the current product price and unit cost.
 
 ## Versioning and serialization
