@@ -1,7 +1,6 @@
 import type { MajikMoneyJSON } from "@thezelijah/majik-money";
 import type {
-  MajikSKUBaseJSON,
-  MajikSKUDeepReadonly
+  MajikSKUBaseJSON
 } from "@thezelijah/majik-sku/majik-sku";
 import type {
   ProductCostComponent,
@@ -19,6 +18,19 @@ import type { ProductAttributes } from "../types/product-attributes.js";
 import type { ProductId } from "../types/product-id.js";
 import type { ProductType } from "../constants/product.js";
 import { MAJIK_PRODUCT_SCHEMA_VERSION } from "../constants/product.js";
+
+/**
+ * Deep-readonly projection for the product wire DTO. Primitive and branded
+ * primitive values are preserved instead of recursively mapping their members.
+ */
+type ProductDeepReadonly<T> =
+  T extends string | number | boolean | bigint | symbol | null | undefined
+    ? T
+    : T extends readonly (infer TItem)[]
+      ? readonly ProductDeepReadonly<TItem>[]
+      : T extends object
+        ? { readonly [TKey in keyof T]: ProductDeepReadonly<T[TKey]> }
+        : T;
 
 /** Canonical MajikMoney wire value: an integer minor-unit string and known currency. */
 export interface MajikProductMoneyJSON extends MajikMoneyJSON {
@@ -79,5 +91,5 @@ export type MajikProductJSON<
   "metadata"
 > & {
   readonly schemaVersion: typeof MAJIK_PRODUCT_SCHEMA_VERSION;
-  readonly metadata: MajikSKUDeepReadonly<ProductMetadataJSON<TType, TAttributes>>;
+  readonly metadata: ProductDeepReadonly<ProductMetadataJSON<TType, TAttributes>>;
 };
