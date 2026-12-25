@@ -1,6 +1,6 @@
 # MajikProduct — Roadmap
 
-**Current state:** Phases 0–3 are merged. Phase 4 sales forecast and supply planning operations are implemented in the current consolidated pull request; Phase 4 runtime/type test execution and the full check remain pending verification against lockfile-installed dependencies.
+**Current state:** Phases 0–4 are merged. Phase 5 product-level financial modelling is implemented in the current consolidated pull request; Phase 5 runtime/type test execution and the full check remain pending verification against lockfile-installed dependencies.
 
 This roadmap tracks the V2 rewrite. It is organized by independently reviewable capabilities rather than legacy file boundaries.
 
@@ -83,14 +83,18 @@ This roadmap tracks the V2 rewrite. It is organized by independently reviewable 
 
 **Outcome:** Deterministic, uncached product financial projections.
 
-- [ ] Implement unit price/cost/profit and margin metrics.
-- [ ] Implement monthly projected gross revenue and COGS.
-- [ ] Implement monthly gross profit and margin.
-- [ ] Implement explicit adjustments for discounts, returns, allowances, operating expenses, and taxes.
-- [ ] Report expected supply gaps separately from financial values.
-- [ ] Ensure projections are labelled estimates and do not present as actual accounting results.
+- [x] Expose MajikMoney unit profit and gross-margin calculators alongside the existing unit-cost, unit-profit, gross-margin, and markup properties.
+- [x] Implement monthly projected gross revenue and COGS from expected units and the blended/base selling price.
+- [x] Implement monthly gross profit and gross margin without applying order-quantity price tiers to monthly aggregate volume.
+- [x] Implement explicit MajikMoney adjustments for discounts, returns, allowances, operating expenses, and taxes.
+- [x] Report expected supply gaps separately; missing supply-plan data remains unknown rather than being treated as zero capacity.
+- [x] Mark monthly projection results as estimates and document that they are not actual accounting results.
+- [x] Add focused runtime and compile-time coverage for projection calculations, currency boundaries, adjustments, missing data, and uncached behavior.
+- [ ] Execute Phase 5 runtime/type tests and the full check sequence against lockfile-installed dependencies.
 
-**Exit criteria:** Tests prove correct zero boundaries, currency checks, forecast semantics, adjustment arithmetic, and no stale finance cache.
+**Status:** Phase 5 implementation is in the current consolidated pull request; verification remains pending.
+
+**Exit criteria:** Tests prove correct zero boundaries, currency checks, forecast semantics, adjustment arithmetic, and no stale finance cache. Test execution remains pending.
 
 ## Phase 6 — Product protocol V1 and serialization
 
