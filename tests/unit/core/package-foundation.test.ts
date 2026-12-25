@@ -30,9 +30,14 @@ describe("package foundation", () => {
 
   it("provides strict verification scripts and the breaking release line", () => {
     expect(packageManifest.version).toBe("2.0.0");
+    expect(packageManifest.license).toBe("Apache-2.0");
+    expect(packageManifest.scripts["test:package"]).toBe("node scripts/test-package.mjs");
+    expect(packageManifest.scripts["check:docs"]).toBe("node scripts/check-doc-links.mjs");
     expect(packageManifest.scripts.typecheck).toBe("tsc --noEmit -p tsconfig.json");
     expect(packageManifest.scripts.test).toBe("vitest run");
     expect(packageManifest.scripts.build).toBe("tsc -p tsconfig.build.json");
-    expect(packageManifest.scripts.check).toBe("npm run typecheck && npm test && npm run build");
+    expect(packageManifest.scripts.check).toBe(
+      "npm run typecheck && npm test && npm run build && npm run test:package && npm run check:docs"
+    );
   });
 });
