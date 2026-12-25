@@ -196,6 +196,7 @@ The following standalone calculators are exported from the focused and root publ
 
 - `calculateUnitProfit(unitPrice, unitCost): MajikMoney`
 - `calculateGrossMargin(unitPrice, unitCost): number`
+- `calculateMarkupRatio(unitPrice, unitCost): number`
 
 The class also exposes the derived `unitCost`, `unitProfit`, `grossMargin`, and `markupRatio` properties. These are calculated from current product state on each read.
 
