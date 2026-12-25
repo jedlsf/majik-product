@@ -200,11 +200,11 @@ try {
 
   // Reuse installed direct dependencies; the package under test is the actual
   // tarball extraction, not the source checkout.
-  const packageScopeDirectory = path.dirname(packageDirectory);
+  const consumerNodeModules = path.join(temporaryRoot, "node_modules");
   for (const dependencyName of Object.keys(manifest.dependencies ?? {})) {
     const installedDependency = path.join(repositoryRoot, "node_modules", ...dependencyName.split("/"));
     assert.ok(existsSync(installedDependency), "Dependency " + dependencyName + " is not installed in the repository.");
-    const consumerDependency = path.join(packageScopeDirectory, ...dependencyName.split("/"));
+    const consumerDependency = path.join(consumerNodeModules, ...dependencyName.split("/"));
     mkdirSync(path.dirname(consumerDependency), { recursive: true });
     if (!existsSync(consumerDependency)) {
       symlinkSync(installedDependency, consumerDependency, isWindows ? "junction" : "dir");
