@@ -82,7 +82,9 @@ Run commands from the repository root:
 | `npm run typecheck` | Check source, runtime tests, type tests, and Vitest config |
 | `npm test` | Run the Vitest unit suite |
 | `npm run build` | Emit JavaScript and declarations |
-| `npm run check` | Run typecheck, tests, and build |
+| `npm run test:package` | Pack, extract, import, and type-check a consumer against the tarball |
+| `npm run check:docs` | Verify local Markdown links and repository paths |
+| `npm run check` | Run typecheck, tests, build, tarball smoke test, and docs link audit |
 
 - Write tests before implementation and verify they fail for the intended reason.
 - Add runtime tests for behavior and rejection cases.

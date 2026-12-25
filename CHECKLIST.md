@@ -127,6 +127,20 @@ This checklist tracks the approved V2 rewrite. Do not mark work complete until t
 - [ ] Build declarations match the API reference.
 - [ ] Packed tarball import smoke tests pass.
 
+## Phase 7 readiness tooling
+
+- [x] Add a package-tarball smoke-test script for the declared runtime and type entry points.
+- [x] Check the extracted package rather than importing from the source checkout.
+- [x] Reject development-only files in the package tarball.
+- [x] Add a repository-local Markdown link/path audit.
+- [x] Include package and documentation audits in npm run check.
+- [x] Align package.json and package-lock.json license metadata with LICENSE (Apache-2.0).
+- [x] Add SECURITY.md describing implemented security boundaries.
+- [x] Prepare RELEASE_NOTES.md as a draft, not a release announcement.
+- [ ] Execute npm run test:package against the built package.
+- [ ] Execute npm run check:docs and resolve any broken local links.
+- [ ] Execute npm run check on the final Phase 7 branch tree.
+
 ## Quality and documentation
 
 - [ ] Runtime tests cover happy paths and invalid inputs.
@@ -135,7 +149,7 @@ This checklist tracks the approved V2 rewrite. Do not mark work complete until t
 - [ ] README examples compile against the implemented API.
 - [ ] API reference matches actual signatures.
 - [ ] Protocol documentation matches actual serialized shape.
-- [ ] Security and maintainer guidance document real implementation limits.
+- [x] Security and maintainer guidance document real implementation limits.
 - [ ] All internal documentation links and package paths are valid.
 - [ ] No stale 1.x documentation remains except explicit rewrite history notes.
 
@@ -149,6 +163,6 @@ This checklist tracks the approved V2 rewrite. Do not mark work complete until t
 - [ ] Package tarball smoke test passes.
 - [ ] Full diff reviewed for any, duplicated MajikSKU logic, duplicate money abstractions, currency leaks, stale caches, and legacy compatibility.
 - [ ] Independent whole-branch review completed.
-- [ ] Release notes prepared.
+- [x] Release notes prepared as an unpublished 2.0.0 draft.
 - [ ] 2.0.0 release explicitly approved.
 - [ ] Package publication and Git tag explicitly approved.

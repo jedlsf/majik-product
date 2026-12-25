@@ -8,8 +8,8 @@ MajikProduct models one independently sellable product or offer per record. It p
 
 The legacy 1.x implementation is unsupported and has been removed. The V2 rewrite is being delivered in roadmap phases with no backwards-compatibility layer.
 
-- Phases 0–5 (package foundation, MajikSKU integration, pricing, costing, inventory, planning, and financial modelling) are merged.
-- Phase 6 (the V1 product JSON protocol and safe Money-aware serialization) is implemented in the current consolidated pull request.
+- Phases 0–6 are merged, including the V1 product JSON protocol and safe Money-aware serialization.
+- Phase 7 consolidates final package verification, tarball consumer tests, documentation/security review, and release readiness in the current pull request.
 - The V2 package has not been published. Install it only after the 2.0.0 release is announced.
 
 ## One independently sellable product per record
@@ -302,10 +302,12 @@ npm ci
 npm run typecheck
 npm test
 npm run build
+npm run test:package
+npm run check:docs
 npm run check
 ```
 
-Vitest runtime tests live under `tests/unit`. Compile-time public API tests live under `tests/types`.
+Vitest runtime tests live under `tests/unit`. Compile-time public API tests live under `tests/types`. The package verification script packs and extracts the tarball, imports all three supported entry points, and compiles a consumer against the published declarations.
 
 No CI workflows are added unless explicitly requested.
 
@@ -320,6 +322,8 @@ No CI workflows are added unless explicitly requested.
 - [Implementation checklist](./CHECKLIST.md)
 - [V2 design specification](./docs/superpowers/specs/2026-12-25-majik-product-v2-design.md)
 - [V2 implementation plan](./docs/superpowers/plans/2026-12-25-majik-product-v2-rewrite.md)
+- [Security policy](./SECURITY.md)
+- [2.0.0 release notes draft](./RELEASE_NOTES.md)
 
 ## Authorship
 

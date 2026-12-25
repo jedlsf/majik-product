@@ -137,6 +137,8 @@ The utilities source barrel is src/core/utils/index.ts, built to dist/core/utils
 
 ## Release direction
 
-The implementation is a breaking 2.0.0 rewrite. Legacy classes, methods, types, helpers, and JSON shapes may be deleted. The eventual package manifest and lockfile must depend on compatible MajikSKU and MajikMoney versions and publish only built dist assets plus intended documentation.
+The implementation is a breaking 2.0.0 rewrite. Legacy classes, methods, types, helpers, and JSON shapes may be deleted. The package manifest and lockfile target compatible MajikSKU and MajikMoney dependencies and publish built dist assets plus intended documentation, security guidance, and release notes.
 
-Do not publish or tag a release until implementation and package verification are complete.
+The release-readiness gate includes a packed-tarball consumer test for all three public entry points, declaration resolution from an external consumer fixture, documentation-link validation, and an implementation/security review. Passing source tests alone is not evidence that the packed package is consumable.
+
+Do not publish or tag a release until implementation and package verification are complete and release publication is explicitly approved.

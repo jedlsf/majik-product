@@ -2,7 +2,7 @@
 
 ## Status
 
-The V1 product JSON protocol is implemented in the current Phase 6 pull request. The runtime and type tests cover envelope versions, explicit Money projection and reconstruction, supported metadata, round trips, and rejection of malformed or unsafe input. Local test and build execution remains pending.
+The V1 product JSON protocol was implemented and merged in Phase 6. The runtime and type tests cover envelope versions, explicit Money projection and reconstruction, supported metadata, round trips, and rejection of malformed or unsafe input. Phase 7 adds package-level tarball verification; this document does not claim that local checks have passed unless their output is recorded.
 
 The legacy MajikProduct 1.x serialized shape is not supported.
 

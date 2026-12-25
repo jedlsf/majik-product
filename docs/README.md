@@ -4,7 +4,7 @@ Welcome to the documentation for @thezelijah/majik-product.
 
 ## Current implementation status
 
-Phases 0–5 (package foundation, MajikSKU subclass, pricing, costing, inventory transitions, monthly planning, and financial modelling) are merged. Phase 6 V1 product JSON serialization and parsing are implemented in the current consolidated pull request; focused runtime/type tests and the full check remain pending local verification.
+Phases 0–6 are merged, including the V1 product JSON serialization and parsing implementation. Phase 7 consolidates package tarball verification, documentation/security review, and release readiness in the current pull request. Actual verification status must be based on recorded command output.
 
 The legacy MajikProduct 1.x API and serialized shape are unsupported. Documentation must not imply compatibility with them.
 
@@ -19,6 +19,8 @@ The legacy MajikProduct 1.x API and serialized shape are unsupported. Documentat
 | [Architecture](./ARCHITECTURE.md) | Source layout, ownership, data model, and dependency boundaries |
 | [API reference](./API_REFERENCE.md) | Implemented public classes, contracts, methods, and package entry points |
 | [Protocol V1](./PROTOCOL.md) | Implemented V1 serialized envelope, versioning, Money representation, and parser rules |
+| [Security policy](../SECURITY.md) | Vulnerability reporting and documented implementation boundaries |
+| [2.0.0 release notes draft](../RELEASE_NOTES.md) | Planned breaking-release highlights and publication gate |
 
 ## Design and implementation records
 
