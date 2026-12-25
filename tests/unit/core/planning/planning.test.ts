@@ -320,7 +320,7 @@ describe("MajikProduct sales forecast and supply planning", () => {
 
   it("enforces monthly collection resource limits", () => {
     const product = createProduct();
-    const tooMany = Array.from({ length: 1201 }, (_, index) => {
+    const tooMany = Array.from({ length: 513 }, (_, index) => {
       const year = 2000 + Math.floor(index / 12);
       const monthNumber = (index % 12) + 1;
       return {
@@ -329,7 +329,10 @@ describe("MajikProduct sales forecast and supply planning", () => {
       };
     });
 
-    expect(() => product.setSalesForecast(tooMany)).toThrow(/maximum of 1200/i);
+    expect(() => product.setSalesForecast(tooMany)).toThrow(/maximum of 512/i);
+    expect(() => product.setSupplyPlan(
+      tooMany.map(({ month }) => ({ month, plannedUnits: 1 }))
+    )).toThrow(/maximum of 512/i);
   });
 
   it("updates the product timestamp only after successful planning changes", () => {
