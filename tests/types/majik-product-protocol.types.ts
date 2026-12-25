@@ -29,7 +29,7 @@ const product = createMajikProduct({
   }
 });
 
-const dto: MajikProductJSON = product.toJSON();
+const dto: MajikProductJSON<typeof product.type, typeof product.id> = product.toJSON();
 const money: MajikProductMoneyJSON = dto.metadata.pricing.basePrice;
 const metadata: ProductMetadataJSON = dto.metadata;
 const serialized: string = serializeMajikProduct(product);
@@ -56,5 +56,5 @@ const customProduct = createMajikProduct({
     enabled: true
   }
 });
-const customDTO: MajikProductJSON<"custom-offer"> = customProduct.toJSON();
+const customDTO: MajikProductJSON<typeof customProduct.type, typeof customProduct.id> = customProduct.toJSON();
 void customDTO;
