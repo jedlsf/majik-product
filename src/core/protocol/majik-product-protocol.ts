@@ -1,5 +1,4 @@
-import { CURRENCIES, MajikMoney } from "@thezelijah/majik-money";
-import type { MajikMoneyJSON } from "@thezelijah/majik-money";
+import { parseProductMoneyJSON } from "../serialization/index.js";
 import {
   assertSafeDataGraph,
   isPlainRecord,
@@ -253,36 +252,6 @@ function assertJsonValue(
   }
 }
 
-function parseMoney(value: unknown, field: string): MajikMoney {
-  const record = readRecord(
-    value,
-    field,
-    ["__type", "amount", "currency"],
-    ["__type", "amount", "currency"]
-  );
-  if (record.__type !== "MajikMoney") fail(field + ".__type", "must equal MajikMoney");
-
-  const amount = readString(record, "amount", field);
-  if (!/^(0|-?[1-9][0-9]*)$/.test(amount)) {
-    fail(field + ".amount", "must be a canonical integer string in minor units");
-  }
-  const currency = readString(record, "currency", field);
-  if (!Object.prototype.hasOwnProperty.call(CURRENCIES, currency)) {
-    fail(field + ".currency", "is not a supported MajikMoney currency");
-  }
-
-  const moneyJSON: MajikMoneyJSON = {
-    __type: "MajikMoney",
-    amount,
-    currency
-  };
-  try {
-    return MajikMoney.parseFromJSON(moneyJSON);
-  } catch {
-    fail(field, "is not a valid MajikMoney value");
-  }
-}
-
 function parseDescription(value: unknown): ProductMetadata["description"] {
   const field = "metadata.description";
   const record = readRecord(value, field, ["text", "html", "seo"], ["text"]);
@@ -316,14 +285,14 @@ function parsePricing(value: unknown): ProductPricing {
       const tier = readRecord(entry, entryField, ["minimumQuantity", "unitPrice"], ["minimumQuantity", "unitPrice"]);
       return {
         minimumQuantity: readFiniteNumber(tier, "minimumQuantity", entryField),
-        unitPrice: parseMoney(tier.unitPrice, entryField + ".unitPrice")
+        unitPrice: parseProductMoneyJSON(tier.unitPrice, entryField + ".unitPrice")
       } satisfies ProductPriceTier;
     });
 
   return {
-    basePrice: parseMoney(record.basePrice, field + ".basePrice"),
+    basePrice: parseProductMoneyJSON(record.basePrice, field + ".basePrice"),
     ...(record.compareAtPrice === undefined ? {} : {
-      compareAtPrice: parseMoney(record.compareAtPrice, field + ".compareAtPrice")
+      compareAtPrice: parseProductMoneyJSON(record.compareAtPrice, field + ".compareAtPrice")
     }),
     ...(tiers === undefined ? {} : { tiers })
   };
@@ -346,7 +315,7 @@ function parseCosting(value: unknown): ProductCosting {
       return {
         id: readString(component, "id", entryField),
         name: readString(component, "name", entryField),
-        unitCost: parseMoney(component.unitCost, entryField + ".unitCost"),
+        unitCost: parseProductMoneyJSON(component.unitCost, entryField + ".unitCost"),
         quantity: readFiniteNumber(component, "quantity", entryField),
         ...(component.unit === undefined ? {} : { unit: readString(component, "unit", entryField) })
       };
@@ -401,7 +370,7 @@ function parsePlanning(value: unknown): ProductPlanning {
         month: assertProductMonth(readString(forecast, "month", entryField)),
         expectedUnits: readFiniteNumber(forecast, "expectedUnits", entryField),
         ...(forecast.averageSellingPrice === undefined ? {} : {
-          averageSellingPrice: parseMoney(forecast.averageSellingPrice, entryField + ".averageSellingPrice")
+          averageSellingPrice: parseProductMoneyJSON(forecast.averageSellingPrice, entryField + ".averageSellingPrice")
         })
       };
     }
