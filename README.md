@@ -257,10 +257,21 @@ Convenience methods `getProjectedGrossRevenue(month)`, `getProjectedCOGS(month)`
 MajikProduct owns `schemaVersion`; MajikSKU owns `baseSchemaVersion`. Both values are included in the product envelope and validated independently.
 
 ```ts
+import { MajikMoney } from "@thezelijah/majik-money";
 import {
+  createMajikProduct,
   parseMajikProductJSON,
+  ProductType,
   serializeMajikProduct
 } from "@thezelijah/majik-product";
+
+const product = createMajikProduct({
+  id: "protocol-example",
+  name: "Protocol Example",
+  category: "Examples",
+  type: ProductType.PHYSICAL,
+  price: MajikMoney.fromMajor(100, "PHP")
+});
 
 const dto = product.toJSON();                 // MajikProductJSON V1
 const serialized = serializeMajikProduct(product);
