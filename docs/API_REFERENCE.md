@@ -1,6 +1,6 @@
 # MajikProduct API Reference
 
-This reference describes the implemented Phase 1 API on the V2 rewrite branch. Pricing/costing operations, inventory transitions, planning operations, financial projections, and product-protocol parsing are still planned for later phases. The legacy 1.x API is unsupported.
+This reference describes the merged Phase 1 foundation and the Phase 2 pricing/costing implementation in the current consolidated pull request. Inventory transitions, planning operations, financial projections, and product-protocol parsing remain planned for later phases. The legacy 1.x API is unsupported.
 
 ## Package entry points
 
@@ -41,6 +41,10 @@ One instance represents one independently sellable SKU or offer. An optional `fa
 | --- | --- | --- |
 | `__type` | `"MajikProduct"` | Runtime discriminator |
 | `price` | `MajikMoney` | Shortcut for `metadata.pricing.basePrice` |
+| `unitCost` | `MajikMoney` | Derived sum of component line costs |
+| `unitProfit` | `MajikMoney` | Base unit price less derived unit cost |
+| `grossMargin` | `number` | Decimal ratio; 0.25 represents 25% |
+| `markupRatio` | `number` | Decimal ratio; 0.5 represents 50% |
 | `familyId` | `string \| undefined` | Optional family grouping key |
 | `capabilities` | `MajikSKUCapabilityRegistry<TCapability>` | Runtime-only optional capabilities |
 
@@ -52,6 +56,13 @@ The runtime capability registry is not included in product metadata or the inher
 | --- | --- |
 | `setPricing(pricing)` | Replace the complete pricing substructure and validate it |
 | `setPrice(price)` | Replace the base price while retaining existing comparison price and tiers |
+| `getUnitPrice(quantity)` | Resolve the unit price for a positive safe-integer order-line quantity |
+| `addPriceTier(tier)` | Add a tier and normalize the collection by ascending threshold |
+| `removePriceTier(minimumQuantity)` | Remove the tier with the matching threshold; throws when missing |
+| `addCostComponent(component)` | Add a uniquely identified cost component |
+| `updateCostComponent(id, patch)` | Update component fields without changing its ID; `unit: undefined` clears the label |
+| `removeCostComponent(id)` | Remove a component by ID; throws when missing |
+| `setCostComponents(components)` | Replace the complete component collection |
 | `setAttributes(attributes)` | Replace the typed JSON attributes with a detached safe projection |
 | `setFamilyId(familyId?)` | Set or clear the optional family grouping identifier |
 | `setCosting(costing)` | Replace costing configuration; does not calculate unit cost |
@@ -114,12 +125,25 @@ The factory never generates or finalizes IDs.
 
 - `ProductPricing`: `basePrice`, optional `compareAtPrice`, and optional `tiers` of positive minimum quantities and MajikMoney unit prices.
 - `ProductCosting`: cost components with caller-supplied IDs, names, MajikMoney unit costs, positive finite quantities, and optional unit labels.
+- `ProductCostComponentUpdate`: a partial component patch; the component ID is immutable and `unit: undefined` clears the optional unit label.
 - `ProductInventory`: `{ tracking: "untracked" }` or tracked state with on-hand, reserved, backorder permission, and optional limit.
 - `ProductPlanning`: separate sales forecasts and supply plans, both keyed by branded canonical `ProductMonth` values.
 - `ProductSalesForecast`: expected units and optional blended average selling price.
 - `ProductSupplyPlan`: planned units for a calendar month.
 
-These types establish the shape of later domain operations. Phase 1 does not provide tier selection, cost aggregation, stock transitions, planning CRUD, or finance calculations.
+Phase 2 adds tier normalization and selection, cost-component CRUD, and derived unit cost/profit/margin/markup. Stock transitions, planning CRUD, and finance projections remain deferred.
+
+## Phase 2 pricing and costing
+
+- `getUnitPrice(quantity)` requires a positive safe integer and selects the highest tier threshold not greater than the order-line quantity. It falls back to the base price.
+- Tier arrays are normalized to ascending order on initialization and when pricing is replaced. Duplicate thresholds are rejected.
+- `unitCost` sums component line totals. Each line total uses `MajikMoney.multiply(quantity.toString())`; aggregation uses `MajikMoney.add()`.
+- `unitProfit` is base unit price minus unit cost and can be negative.
+- `grossMargin` is `(price - cost) / price`; it returns zero when price is zero.
+- `markupRatio` is `(price - cost) / cost`; it returns zero when cost is zero.
+- Gross margin and markup are decimal ratios, not percentage values. For example, `0.25` represents 25%.
+- Price, tier, and cost amounts must use the product base-price currency. No implicit currency conversion is performed.
+- All cost and profitability values are derived on demand; no subtotals or ratio caches are stored.
 
 ## Validation
 
@@ -149,7 +173,6 @@ Import from `@thezelijah/majik-product/utils` or the package root.
 
 ## Deferred phases
 
-- Phase 2: price-tier selection, costing arithmetic, unit profitability, margin and markup.
 - Phase 3: stock availability, backorder quantities, stock adjustments, reservations, release, and fulfilment.
 - Phase 4: planning insert/update/lookup/sorting operations.
 - Phase 5: uncached financial projections and explicit adjustments.

@@ -116,6 +116,14 @@ A product has one base-price currency. All prices, compare-at values, price tier
 
 MajikMoney values are immutable. Calculators return new MajikMoney values. Money arithmetic is never performed using native floating-point arithmetic.
 
+## Pricing and costing implementation
+
+The pricing module normalizes accepted tier arrays into ascending threshold order and selects the greatest threshold less than or equal to a positive safe-integer order-line quantity. Base price is the fallback. Duplicate thresholds are rejected before the replacement is committed.
+
+The costing module derives each component line total by multiplying its MajikMoney unit cost by its positive finite quantity through MajikMoney. Unit cost is the sum of those line totals. Unit profit, gross margin, and markup are derived on demand; no line subtotals or financial ratios are cached in metadata. Gross margin and markup are decimal ratios (for example, 0.25 represents 25%).
+
+Product-level methods replace the relevant pricing or costing substructure through the Money-aware update boundary. Failed changes leave the previous metadata and update timestamp intact. The pricing and costing modules do not own order totals, tax, discounts, accounting recognition, or inventory operations.
+
 ## Inventory semantics
 
 Tracked inventory uses onHand, reserved, allowBackorder, and optional backorderLimit. Untracked inventory is explicitly discriminated. Available quantity and backordered quantity are derived. Reservation operations are aggregate state transitions and are not a substitute for an order-level reservation ledger, idempotency key, or multi-warehouse transaction system.

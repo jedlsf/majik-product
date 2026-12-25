@@ -208,16 +208,21 @@ describe("MajikProduct Phase 1 foundation", () => {
     expect(product.metadata.costing).toBe(previousCosting);
   });
 
-  it("rejects unsorted quantity-price thresholds", () => {
+  it("normalizes unsorted quantity-price thresholds", () => {
     const product = createProductFixture();
 
-    expect(() => product.setPricing({
+    product.setPricing({
       basePrice: MajikMoney.fromMajor(2500, "PHP"),
       tiers: [
         { minimumQuantity: 10, unitPrice: MajikMoney.fromMajor(2200, "PHP") },
         { minimumQuantity: 5, unitPrice: MajikMoney.fromMajor(2300, "PHP") }
       ]
-    })).toThrow();
+    });
+
+    expect(product.metadata.pricing.tiers?.map((tier) => tier.minimumQuantity)).toEqual([5, 10]);
+    expect(product.getUnitPrice(4).toMinorString()).toBe("250000");
+    expect(product.getUnitPrice(5).toMinorString()).toBe("230000");
+    expect(product.getUnitPrice(10).toMinorString()).toBe("220000");
   });
 
   it("keeps sales forecasts and supply plans separate and rejects duplicate months", () => {
