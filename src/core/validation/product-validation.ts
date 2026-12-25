@@ -121,7 +121,7 @@ function moneyCurrency(value: unknown): string | undefined {
       !Object.prototype.hasOwnProperty.call(CURRENCIES, code)
     ) return undefined;
     const amount = MajikMoney.prototype.toMinorString.call(value);
-    if (typeof amount !== "string" || !/^(0|-?[1-9]\d*)$/.test(amount)) return undefined;
+    if (typeof amount !== "string" || !/^-?\d+$/.test(amount)) return undefined;
     return code;
   } catch {
     return undefined;
