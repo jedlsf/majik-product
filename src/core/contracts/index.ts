@@ -28,5 +28,6 @@ export type {
   ProductPriceTierJSON,
   ProductPricingJSON,
   ProductSalesForecastJSON,
+  ProductSettingsJSON,
   ProductSupplyPlanJSON
 } from "./product-serialization.js";
