@@ -100,7 +100,7 @@ The product capability registry is composed from MajikSKU's public MajikSKUCapab
 
 ## Metadata and mutation
 
-Product metadata extends MajikSKUBaseMetadata<TType> with optional familyId, typed bounded JSON attributes (defaulting to an empty object through the factory), and required product pricing, costing, inventory, and planning objects. The typed contracts establish these structures; Phase 2 implements pricing and costing, Phase 3 implements aggregate inventory transitions, and Phase 4 implements monthly planning operations. Finance projections remain a later phase.
+Product metadata extends MajikSKUBaseMetadata<TType> with optional familyId, typed bounded JSON attributes (defaulting to an empty object through the factory), and required product pricing, costing, inventory, and planning objects. The typed contracts establish these structures; Phase 2 implements pricing and costing, Phase 3 implements aggregate inventory transitions, Phase 4 implements monthly planning operations, and Phase 5 adds derived financial projections without storing finance state in metadata.
 
 Mutations replace the affected nested structure after validating a candidate next state. Do not mutate live arrays or nested records directly. Product updates remain shallow like MajikSKU updates, but use the MajikMoney-aware bounded projection before validating and committing the candidate state; failed updates restore the previous references and do not advance last_update.
 
@@ -142,9 +142,15 @@ Forecast expectedUnits and supply plannedUnits must be finite and non-negative b
 
 ## Financial semantics
 
-Financial values are derived on demand from product pricing, costs, and forecast inputs. Monthly forecast uses expected units and either a blended average selling price or base price. It does not infer that a monthly aggregate is one order and therefore does not apply quantity tiers to the entire month.
+Financial values are derived on demand from product pricing, costs, and one month's sales forecast. No projection, subtotal, margin, or net result is cached in metadata. The public unit profit and gross margin calculators use MajikMoney; the class also exposes unitCost, unitProfit, grossMargin, and markupRatio as derived values.
 
-Net projections are scenario calculations from explicit adjustments. They are not actual accounting data.
+A monthly projection multiplies forecast expectedUnits by the forecast's blended averageSellingPrice, falling back to the product base price. It never applies order-quantity price tiers to the month's aggregate volume. Projected COGS multiplies the current unit cost by forecast expected units through MajikMoney. Gross revenue is before adjustments; discounts, returns, and allowances reduce net revenue; gross profit is net revenue less projected COGS; operating expenses and explicit tax amounts are then deducted to produce net profit. Gross margin is a decimal ratio of gross profit to net revenue, or zero when net revenue is zero.
+
+All adjustments are explicit non-negative MajikMoney amounts in the product base currency. Tax amounts are supplied by the consuming application; MajikProduct does not calculate tax rates or apply tax recognition/compliance rules. Adjustments are scenario inputs, not persisted product state.
+
+Supply coverage is kept separate from the financial totals. When a supply plan exists, supplyGapUnits is max(0, expectedUnits - plannedUnits). When no supply plan exists, plannedUnits and supplyGapUnits are null to distinguish missing planning information from zero planned supply.
+
+Monthly results carry kind: "estimate". These projections are not recorded sales, stock movements, tax calculations, cash receipts, ledger entries, financial statements, or actual accounting results.
 
 ## Protocol boundaries
 
