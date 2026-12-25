@@ -1,6 +1,6 @@
 # MajikProduct — Roadmap
 
-**Current state:** Phases 0–4 are merged. Phase 5 product-level financial modelling is implemented in the current consolidated pull request; Phase 5 runtime/type test execution and the full check remain pending verification against lockfile-installed dependencies.
+**Current state:** Phases 0–5 are merged. Phase 6 V1 product protocol and safe serialization are implemented in the current consolidated pull request; Phase 6 runtime/type test execution and the full check remain pending verification against lockfile-installed dependencies.
 
 This roadmap tracks the V2 rewrite. It is organized by independently reviewable capabilities rather than legacy file boundaries.
 
@@ -100,15 +100,18 @@ This roadmap tracks the V2 rewrite. It is organized by independently reviewable 
 
 **Outcome:** A safe, versioned, money-aware data interchange format.
 
-- [ ] Define MAJIK_PRODUCT_SCHEMA_VERSION = 1.
-- [ ] Keep product schema and MajikSKU base schema versions separate.
-- [ ] Define typed product JSON DTOs with MajikMoney JSON values.
-- [ ] Implement safe projection of all nested money values.
-- [ ] Implement parser and product reconstruction.
-- [ ] Reject unsupported versions and legacy 1.x JSON.
-- [ ] Test round-trip, malformed payload, currency, and resource-boundary behavior.
+- [x] Define MAJIK_PRODUCT_SCHEMA_VERSION = 1.
+- [x] Keep product schema and MajikSKU base schema versions separate.
+- [x] Define typed product JSON DTOs with MajikMoney JSON values.
+- [x] Implement explicit projection of every nested product Money field.
+- [x] Implement strict parsing, Money reconstruction, and product revalidation.
+- [x] Reject unsupported versions, unknown fields, and legacy 1.x JSON.
+- [x] Add round-trip, malformed payload, currency, accessor, cycle, and resource-boundary runtime tests plus compile-time DTO/API tests.
+- [ ] Execute Phase 6 runtime/type tests and the full check sequence against lockfile-installed dependencies.
 
-**Exit criteria:** Every public product field round-trips; invalid and unsupported input is rejected before object construction.
+**Status:** Phase 6 implementation is in the current consolidated pull request; verification remains pending.
+
+**Exit criteria:** Every supported product field round-trips; invalid and unsupported input is rejected before object construction. Test execution remains pending.
 
 ## Phase 7 — Consolidation, documentation, and release readiness
 
