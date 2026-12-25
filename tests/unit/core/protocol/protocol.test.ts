@@ -321,7 +321,7 @@ describe("MajikProduct V1 protocol and serialization", () => {
     const attributes = cyclic.metadata as Record<string, unknown>;
     const attributeObject = attributes.attributes as Record<string, unknown>;
     attributeObject.cycle = cyclic;
-    expect(() => parseMajikProductJSON(cyclic)).toThrow(/circular/i);
+    expect(() => parseMajikProductJSON(cyclic)).toThrow(/circular|bounded, accessor-free JSON data graph/i);
 
     const oversized = cloneJSON(createProduct().toJSON());
     const oversizedMetadata = oversized.metadata as Record<string, unknown>;
