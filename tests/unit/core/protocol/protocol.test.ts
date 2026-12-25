@@ -267,6 +267,22 @@ describe("MajikProduct V1 protocol and serialization", () => {
     expect(() => parseMajikProductJSON(dto)).toThrow(/toJSON/i);
   });
 
+  it("refuses to serialize unknown nested metadata and settings fields", () => {
+    const metadataProduct = createProduct();
+    const mutableMetadata = metadataProduct.metadata as unknown as {
+      costing: { components: Array<Record<string, unknown>> };
+    };
+    mutableMetadata.costing.components[0]!.unexpected = "not in V1";
+    expect(() => metadataProduct.toJSON()).toThrow(/unsupported property/i);
+
+    const settingsProduct = createProduct();
+    const mutableSettings = settingsProduct.settings as unknown as {
+      system: Record<string, unknown>;
+    };
+    mutableSettings.system.unexpected = true;
+    expect(() => settingsProduct.toJSON()).toThrow(/unsupported property/i);
+  });
+
   it("rejects inconsistent duplicate base fields", () => {
     const dto = cloneJSON(createProduct().toJSON());
     dto.category = "Different Category";
