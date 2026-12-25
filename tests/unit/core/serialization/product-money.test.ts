@@ -70,6 +70,6 @@ describe("MajikProduct Money JSON serialization", () => {
   it("rejects live Money instances with extra own properties during projection", () => {
     const money = MajikMoney.fromMajor(1, "PHP") as MajikMoney & { unexpected?: boolean };
     money.unexpected = true;
-    expect(() => serializeProductMoney(money, "price")).toThrow(/valid finite MajikMoney/i);
+    expect(() => serializeProductMoney(money, "price")).toThrow(/only the MajikMoney amount and currency fields/i);
   });
 });
