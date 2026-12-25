@@ -452,7 +452,10 @@ function parseEnvelope(input: unknown): MajikProduct<string, ProductId, ProductA
   try {
     assertSafeDataGraph(input, "MajikProduct JSON");
     safeGraphChecked = true;
-  } catch {
+  } catch (error) {
+    if (error instanceof TypeError) {
+      fail("MajikProduct JSON", error.message);
+    }
     fail("MajikProduct JSON", "is not a bounded, accessor-free JSON data graph");
   }
   if (!safeGraphChecked) fail("MajikProduct JSON", "could not be inspected safely");
