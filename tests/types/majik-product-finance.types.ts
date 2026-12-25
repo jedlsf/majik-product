@@ -1,6 +1,9 @@
 import { MajikMoney } from "@thezelijah/majik-money";
 import {
   assertProductMonth,
+  calculateGrossMargin,
+  calculateMarkupRatio,
+  calculateUnitProfit,
   createMajikProduct,
   ProductType
 } from "../../src/index.js";
@@ -38,3 +41,20 @@ void projection;
 void grossRevenue;
 void cogs;
 void grossProfit;
+
+const unitProfit: MajikMoney = calculateUnitProfit(
+  MajikMoney.fromMajor(100, "PHP"),
+  MajikMoney.fromMajor(60, "PHP")
+);
+const grossMargin: number = calculateGrossMargin(
+  MajikMoney.fromMajor(100, "PHP"),
+  MajikMoney.fromMajor(60, "PHP")
+);
+const markupRatio: number = calculateMarkupRatio(
+  MajikMoney.fromMajor(100, "PHP"),
+  MajikMoney.fromMajor(60, "PHP")
+);
+
+void unitProfit;
+void grossMargin;
+void markupRatio;
