@@ -383,6 +383,7 @@ export class MajikProduct<
 
   /** Add one unique quantity tier and keep the collection in ascending order. */
   addPriceTier(tier: ProductPriceTier): this {
+    this.assertValid();
     const currentTiers = this.metadata.pricing.tiers ?? [];
     return this.setPricing({
       ...this.metadata.pricing,
@@ -437,6 +438,7 @@ export class MajikProduct<
 
   /** Add one caller-identified cost component. */
   addCostComponent(component: ProductCostComponent): this {
+    this.assertValid();
     return this.setCostComponents([...this.metadata.costing.components, component]);
   }
 
@@ -487,6 +489,7 @@ export class MajikProduct<
     const patchKeys = Reflect.ownKeys(copiedPatch);
     if (patchKeys.length === 0 && !clearUnit) return this;
 
+    this.assertValid();
     const components = this.metadata.costing.components;
     const index = components.findIndex((component) => component.id === id);
     if (index < 0) throw new RangeError("No cost component exists with ID " + id + ".");
@@ -533,6 +536,7 @@ export class MajikProduct<
     if (typeof id !== "string" || id.trim().length === 0 || id.trim() !== id) {
       throw new TypeError("id must be a non-empty trimmed string.");
     }
+    this.assertValid();
     const components = this.metadata.costing.components;
     const nextComponents = components.filter((component) => component.id !== id);
     if (nextComponents.length === components.length) {
