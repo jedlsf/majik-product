@@ -175,7 +175,7 @@ describe("MajikProduct V1 protocol and serialization", () => {
     expect(restored.metadata.planning.salesForecasts[0]?.averageSellingPrice).toBeInstanceOf(MajikMoney);
     expect(restored.settings).toEqual(product.settings);
     expect(restored.toJSON()).toEqual(product.toJSON());
-    expect(restored.assertValid()).toBeUndefined();
+    expect(restored.assertValid()).toBe(restored);
   });
 
   it("accepts a plain parsed object and the parseFromJSON alias", () => {
