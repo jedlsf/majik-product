@@ -1,6 +1,6 @@
 # MajikProduct API Reference
 
-This reference describes the merged Phase 0–4 foundation and the Phase 5 financial-modelling implementation in the current consolidated pull request. Product-protocol parsing remains planned for Phase 6. The legacy 1.x API is unsupported.
+This reference describes the merged Phase 0–5 foundation and the Phase 6 V1 product protocol implementation in the current consolidated pull request. The legacy 1.x API and serialized shape are unsupported.
 
 ## Package entry points
 
@@ -82,6 +82,8 @@ The runtime capability registry is not included in product metadata or the inher
 | `setSupplyPlanEntry(entry)` | Insert or replace a supply plan for the same month |
 | `getSupplyPlan(month)` | Return a detached supply-plan entry or `undefined` |
 | `getMonthlyProjection(month, adjustments?)` | Derive an uncached monthly financial estimate |
+| `toJSON()` | Return a typed MajikProduct V1 DTO with explicit Money JSON values |
+| `serialize(space?)` | Validate and serialize the V1 DTO through MajikSKU's bounded safe JSON boundary |
 | `getProjectedGrossRevenue(month)` | Return forecast gross revenue as `MajikMoney` |
 | `getProjectedCOGS(month)` | Return projected cost of goods sold as `MajikMoney` |
 | `getProjectedGrossProfit(month)` | Return projected gross profit as `MajikMoney` |
@@ -149,6 +151,9 @@ The factory never generates or finalizes IDs.
 - `ProductSupplyPlan`: planned units for a calendar month.
 - `ProductMonthlyProjectionAdjustments`: optional non-negative MajikMoney amounts for discounts, returns, allowances, operating expenses, and taxes.
 - `ProductMonthlyProjection`: derived estimate containing monthly quantities, supply coverage, revenue, COGS, profit, margin, and adjustment totals.
+- `MajikProductJSON<TType, TId, TAttributes>`: V1 wire envelope with independent product/base schema versions and Money DTO fields.
+- `MajikProductMoneyJSON`: canonical Money DTO with `__type: "MajikMoney"`, a minor-unit integer string, and a supported currency code.
+- `ProductMetadataJSON` and nested `ProductPricingJSON`, `ProductCostingJSON`, and `ProductPlanningJSON`: typed plain-data DTO contracts for serialized product metadata.
 
 Phase 2 adds tier normalization and selection, cost-component CRUD, and derived unit cost/profit/margin/markup. Phase 3 adds inventory availability, backorder calculations, and validated stock transitions. Phase 4 adds monthly planning replacement, upsert, lookup, and chronological normalization. Phase 5 adds monthly finance estimates and explicit modelling adjustments.
 
@@ -218,6 +223,30 @@ The class also exposes the derived `unitCost`, `unitProfit`, `grossMargin`, and 
 - `plannedUnits` and `supplyGapUnits` are `null` when the month has no supply-plan entry. Otherwise the gap is `max(0, expectedUnits - plannedUnits)`.
 - Monthly projections are recomputed from current state. They are not stored in product metadata and must not be treated as actual sales, stock movements, ledger entries, tax calculations, or accounting statements.
 
+## Phase 6 product protocol V1
+
+### Public serialization and parsing API
+
+- `MajikProduct.toJSON()` returns `MajikProductJSON<TType, TId, TAttributes>`.
+- `MajikProduct.serialize(space?)` is inherited from MajikSKU and calls the product V1 `toJSON()` override after full validation.
+- `serializeMajikProduct(product, space?)` is the named serialization convenience function.
+- `parseMajikProductJSON(input)` parses JSON text or a plain data object and returns a `MajikProduct<string, ProductId, ProductAttributes>`.
+- `parseFromJSON(input)` is an alias for `parseMajikProductJSON(input)`.
+
+### Envelope and Money rules
+
+The V1 envelope contains `schemaVersion: 1` and `baseSchemaVersion: 1` as independent markers, plus the inherited MajikSKU fields and complete supported product metadata/settings. The root discriminator is `__type: "MajikProduct"` and `__object: "json"`.
+
+Every supported Money field is serialized as an exact DTO with:
+
+- `__type: "MajikMoney"`;
+- `amount`: a canonical integer string in minor units;
+- `currency`: a supported currency code.
+
+Parsing reconstructs each known Money field through `MajikMoney.parseFromJSON()`, then performs complete MajikProduct validation. It does not accept live Money instances in place of wire DTOs.
+
+The parser fails closed for unsupported product/base versions, missing or unknown fields, mismatched duplicate root/metadata fields, malformed or mixed-currency Money, accessors, cycles, sparse arrays, unsupported values, and resource-limit violations. The legacy 1.x shape has no compatibility parser. Runtime capabilities and derived finance projections are excluded from the protocol.
+
 ## Validation
 
 `MAJIK_PRODUCT_VALIDATION_CODES` exposes stable product-owned issue codes. Product validation:
@@ -228,7 +257,7 @@ The class also exposes the derived `unitCost`, `unitProfit`, `grossMargin`, and 
 - rejects invalid price-tier thresholds/order, duplicate cost IDs, malformed inventory state, duplicate/invalid/unsorted planning months, invalid forecast/supply quantities, invalid blended selling prices, invalid typed attributes, and unsupported lifecycle/visibility values;
 - applies centralized limits to tiers, cost components, forecasts, supply plans, and runtime capabilities.
 
-The base and product schema versions are independent. `MAJIK_PRODUCT_SCHEMA_VERSION` is currently the reserved constant `1`; the full product JSON DTO, Money-aware serialization, and parser are not implemented until Phase 6.
+The base and product schema versions are independent. `MAJIK_PRODUCT_SCHEMA_VERSION` is `1`; the V1 DTO, explicit Money-aware serialization, strict parser, and round-trip behavior are implemented in Phase 6.
 
 ## Shared utilities
 
@@ -246,6 +275,6 @@ Import from `@thezelijah/majik-product/utils` or the package root.
 
 ## Deferred phases
 
-- Phase 6: versioned money-aware product JSON DTOs, parser, and round-trip behavior.
+No further protocol phase is included in this PR; release readiness and full package verification remain part of Phase 7.
 
 See [Architecture](./ARCHITECTURE.md), [Protocol V1 target](./PROTOCOL.md), and the [approved implementation plan](./superpowers/plans/2026-12-25-majik-product-v2-rewrite.md).
