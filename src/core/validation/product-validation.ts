@@ -9,7 +9,7 @@ import { isNonNegativeSafeInteger, isPositiveSafeInteger } from "../utils/quanti
 import {
   MajikSKUValidationResult
 } from "@thezelijah/majik-sku/majik-sku";
-import { isPlainRecord } from "@thezelijah/majik-sku";
+import { isPlainRecord, isWithinCharacterLimit } from "@thezelijah/majik-sku";
 import { assertSafeProductDataGraph } from "../utils/clone-product-data.js";
 
 /** Stable machine-readable validation codes owned by MajikProduct. */
@@ -246,6 +246,8 @@ function validateCosting(
     const quantity = readOwnValue(component, "quantity");
     if (typeof id !== "string" || id.trim().length === 0 || id.trim() !== id) {
       addIssue(issues, { code: MAJIK_PRODUCT_VALIDATION_CODES.costComponentInvalid, field: field + ".id", message: "must be a non-empty trimmed string." });
+    } else if (!isWithinCharacterLimit(id, MAJIK_PRODUCT_LIMITS.costComponentIdLength)) {
+      addIssue(issues, { code: MAJIK_PRODUCT_VALIDATION_CODES.limitExceeded, field: field + ".id", message: "exceeds the maximum of " + MAJIK_PRODUCT_LIMITS.costComponentIdLength + " characters." });
     } else if (seen.has(id)) {
       addIssue(issues, { code: MAJIK_PRODUCT_VALIDATION_CODES.costComponentDuplicate, field: field + ".id", message: "must be unique within the product." });
     } else {
@@ -253,14 +255,20 @@ function validateCosting(
     }
     if (typeof name !== "string" || name.trim().length === 0) {
       addIssue(issues, { code: MAJIK_PRODUCT_VALIDATION_CODES.costComponentInvalid, field: field + ".name", message: "must be a non-empty string." });
+    } else if (!isWithinCharacterLimit(name, MAJIK_PRODUCT_LIMITS.costComponentNameLength)) {
+      addIssue(issues, { code: MAJIK_PRODUCT_VALIDATION_CODES.limitExceeded, field: field + ".name", message: "exceeds the maximum of " + MAJIK_PRODUCT_LIMITS.costComponentNameLength + " characters." });
     }
     if (typeof quantity !== "number" || !Number.isFinite(quantity) || quantity <= 0) {
       addIssue(issues, { code: MAJIK_PRODUCT_VALIDATION_CODES.costComponentInvalid, field: field + ".quantity", message: "must be a positive finite number." });
+    } else if (quantity > MAJIK_PRODUCT_LIMITS.maximumQuantity) {
+      addIssue(issues, { code: MAJIK_PRODUCT_VALIDATION_CODES.limitExceeded, field: field + ".quantity", message: "exceeds the maximum supported quantity." });
     }
     validateMoney(readOwnValue(component, "unitCost"), field + ".unitCost", currency, issues);
     const unit = readOwnValue(component, "unit");
     if (unit !== undefined && (typeof unit !== "string" || unit.trim().length === 0)) {
       addIssue(issues, { code: MAJIK_PRODUCT_VALIDATION_CODES.costComponentInvalid, field: field + ".unit", message: "must be a non-empty string when provided." });
+    } else if (typeof unit === "string" && !isWithinCharacterLimit(unit, MAJIK_PRODUCT_LIMITS.costComponentUnitLength)) {
+      addIssue(issues, { code: MAJIK_PRODUCT_VALIDATION_CODES.limitExceeded, field: field + ".unit", message: "exceeds the maximum of " + MAJIK_PRODUCT_LIMITS.costComponentUnitLength + " characters." });
     }
   }
 }
@@ -340,6 +348,8 @@ function validatePlanning(planningValue: unknown, currency: string | undefined, 
       }
       if (typeof units !== "number" || !Number.isFinite(units) || units < 0) {
         addIssue(issues, { code: MAJIK_PRODUCT_VALIDATION_CODES.salesForecastInvalid, field: field + ".expectedUnits", message: "must be a non-negative finite number." });
+      } else if (units > MAJIK_PRODUCT_LIMITS.maximumQuantity) {
+        addIssue(issues, { code: MAJIK_PRODUCT_VALIDATION_CODES.limitExceeded, field: field + ".expectedUnits", message: "exceeds the maximum supported quantity." });
       }
       const averageSellingPrice = readOwnValue(entry, "averageSellingPrice");
       if (averageSellingPrice !== undefined) validateMoney(averageSellingPrice, field + ".averageSellingPrice", currency, issues);
@@ -375,6 +385,8 @@ function validatePlanning(planningValue: unknown, currency: string | undefined, 
       }
       if (typeof units !== "number" || !Number.isFinite(units) || units < 0) {
         addIssue(issues, { code: MAJIK_PRODUCT_VALIDATION_CODES.supplyPlanInvalid, field: field + ".plannedUnits", message: "must be a non-negative finite number." });
+      } else if (units > MAJIK_PRODUCT_LIMITS.maximumQuantity) {
+        addIssue(issues, { code: MAJIK_PRODUCT_VALIDATION_CODES.limitExceeded, field: field + ".plannedUnits", message: "exceeds the maximum supported quantity." });
       }
     }
   }
@@ -406,7 +418,7 @@ export function validateProduct(
   if (!metadataGraphSafe) return new MajikSKUValidationResult(issues);
 
   const familyId = readOwnValue(metadataValue, "familyId");
-  if (familyId !== undefined && (typeof familyId !== "string" || familyId.trim().length === 0 || familyId.trim() !== familyId || familyId.length > 256)) {
+  if (familyId !== undefined && (typeof familyId !== "string" || familyId.trim().length === 0 || familyId.trim() !== familyId || !isWithinCharacterLimit(familyId, MAJIK_PRODUCT_LIMITS.familyIdLength))) {
     addIssue(issues, { code: MAJIK_PRODUCT_VALIDATION_CODES.familyIdInvalid, field: "metadata.familyId", message: "must be a non-empty trimmed string when provided." });
   }
   const attributes = readOwnValue(metadataValue, "attributes");

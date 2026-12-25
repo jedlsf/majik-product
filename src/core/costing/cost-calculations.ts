@@ -1,10 +1,15 @@
 import { MajikMoney } from "@thezelijah/majik-money";
 import type { ProductCostComponent } from "../contracts/product-domain.js";
+import { MAJIK_PRODUCT_LIMITS } from "../constants/product.js";
 
 /** Calculate one component's per-product line cost using MajikMoney precision. */
 export function calculateCostComponentTotal(component: ProductCostComponent): MajikMoney {
-  if (!Number.isFinite(component.quantity) || component.quantity <= 0) {
-    throw new TypeError("Cost component quantity must be a positive finite number.");
+  if (
+    !Number.isFinite(component.quantity) ||
+    component.quantity <= 0 ||
+    component.quantity > MAJIK_PRODUCT_LIMITS.maximumQuantity
+  ) {
+    throw new TypeError("Cost component quantity must be positive, finite, and within the supported numeric range.");
   }
   return component.unitCost.multiply(component.quantity.toString());
 }

@@ -69,7 +69,8 @@ import { validateProduct } from "./validation/product-validation.js";
 import {
   assertSafeProductDataGraph,
   cloneProductData,
-  createSafeProductDataProjection
+  createSafeProductDataProjection,
+  readBoundedOwnDataArrayEntries
 } from "./utils/clone-product-data.js";
 
 type ProductInit<
@@ -90,6 +91,20 @@ function readInitValue(init: object, key: string): unknown {
     throw new TypeError("init." + key + " must be an own data property.");
   }
   return descriptor.value;
+}
+
+/** Lock a class-owned immutable instance field after base construction. */
+function protectImmutableInstanceField(instance: object, key: string): void {
+  const descriptor = Object.getOwnPropertyDescriptor(instance, key);
+  if (descriptor === undefined || !("value" in descriptor)) {
+    throw new TypeError(key + " must be initialized as an own data property.");
+  }
+  Object.defineProperty(instance, key, {
+    value: descriptor.value,
+    enumerable: descriptor.enumerable ?? false,
+    configurable: false,
+    writable: false
+  });
 }
 
 /**
@@ -195,7 +210,7 @@ export class MajikProduct<
   override readonly __type = "MajikProduct";
 
   /** Runtime-only capabilities; they are intentionally not part of product JSON. */
-  readonly capabilities: MajikSKUCapabilityRegistry<TCapability>;
+  readonly capabilities!: MajikSKUCapabilityRegistry<TCapability>;
 
   constructor(init: ProductInit<TType, TId, TAttributes, TCapability>) {
     super(createMajikSKUCompatibleInit(init));
@@ -208,7 +223,17 @@ export class MajikProduct<
       planning: normalizeProductPlanning(initialMetadata.planning)
     };
     this.settings = cloneProductData(readInitValue(init, "settings")) as ProductSettings;
-    this.capabilities = new MajikSKUCapabilityRegistry<TCapability>();
+
+    const capabilityRegistry = new MajikSKUCapabilityRegistry<TCapability>();
+    Object.defineProperty(this, "capabilities", {
+      value: capabilityRegistry,
+      enumerable: true,
+      configurable: false,
+      writable: false
+    });
+    for (const field of ["id", "timestamp", "__type", "__object"] as const) {
+      protectImmutableInstanceField(this, field);
+    }
 
     const capabilitiesValue = (() => {
       try {
@@ -223,25 +248,13 @@ export class MajikProduct<
     })();
 
     if (capabilitiesValue !== undefined) {
-      if (!Array.isArray(capabilitiesValue)) {
-        throw new TypeError("init.capabilities must be an array.");
-      }
-      const lengthDescriptor = Object.getOwnPropertyDescriptor(capabilitiesValue, "length");
-      const length = lengthDescriptor?.value;
-      if (typeof length !== "number" || !Number.isSafeInteger(length) || length > MAJIK_PRODUCT_LIMITS.capabilities) {
-        throw new TypeError("init.capabilities exceeds the maximum of " + MAJIK_PRODUCT_LIMITS.capabilities + " entries.");
-      }
-      for (let index = 0; index < length; index += 1) {
-        let descriptor: PropertyDescriptor | undefined;
-        try {
-          descriptor = Object.getOwnPropertyDescriptor(capabilitiesValue, String(index));
-        } catch {
-          throw new TypeError("init.capabilities[" + index + "] cannot be inspected safely.");
-        }
-        if (descriptor === undefined || !("value" in descriptor)) {
-          throw new TypeError("init.capabilities[" + index + "] must be a data property.");
-        }
-        this.capabilities.register(descriptor.value as TCapability);
+      const capabilities = readBoundedOwnDataArrayEntries(
+        capabilitiesValue,
+        MAJIK_PRODUCT_LIMITS.capabilities,
+        "init.capabilities"
+      );
+      for (const capability of capabilities) {
+        capabilityRegistry.register(capability as TCapability);
       }
     }
 
@@ -846,3 +859,9 @@ export class MajikProduct<
     return Object.freeze(safeProjection) as unknown as MajikProductJSON<TType, TId, TAttributes>;
   }
 }
+
+
+// Prevent consumers from replacing the public implementation at runtime.
+// Instances remain mutable through the validated domain methods above.
+Object.freeze(MajikProduct.prototype);
+Object.freeze(MajikProduct);

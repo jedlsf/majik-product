@@ -151,6 +151,80 @@ export function assertSafeProductDataGraph(value: unknown, fieldName = "product 
   createSafeProductDataProjection(value, fieldName);
 }
 
+/**
+ * Snapshot a bounded dense array using own data descriptors only.
+ * Sparse entries, accessors, symbols and additional own properties are rejected.
+ */
+export function readBoundedOwnDataArrayEntries(
+  value: unknown,
+  maximum: number,
+  fieldName: string
+): unknown[] {
+  let isArray = false;
+  try {
+    isArray = Array.isArray(value);
+  } catch {
+    throw new TypeError(fieldName + " cannot be inspected safely.");
+  }
+  if (!isArray) throw new TypeError(fieldName + " must be an array.");
+  const arrayValue = value as object;
+
+  let lengthDescriptor: PropertyDescriptor | undefined;
+  try {
+    lengthDescriptor = Object.getOwnPropertyDescriptor(arrayValue, "length");
+  } catch {
+    throw new TypeError(fieldName + " has an unreadable array length.");
+  }
+  const length: unknown = lengthDescriptor?.value;
+  if (typeof length !== "number" || !Number.isSafeInteger(length) || length < 0) {
+    throw new TypeError(fieldName + " must have a valid own array length.");
+  }
+  if (length > maximum) {
+    throw new RangeError(fieldName + " exceeds the maximum of " + maximum + " entries.");
+  }
+
+  let keys: PropertyKey[];
+  try {
+    keys = Reflect.ownKeys(arrayValue);
+  } catch {
+    throw new TypeError(fieldName + " contains unreadable properties.");
+  }
+  if (keys.length !== length + 1) {
+    throw new TypeError(fieldName + " must be dense and must not contain unsupported own properties.");
+  }
+
+  const indices = new Set<number>();
+  for (const key of keys) {
+    if (key === "length") continue;
+    if (typeof key !== "string" || !/^(0|[1-9][0-9]*)$/.test(key)) {
+      throw new TypeError(fieldName + " cannot contain symbol or non-index properties.");
+    }
+    const index = Number(key);
+    if (!Number.isSafeInteger(index) || index < 0 || index >= length) {
+      throw new TypeError(fieldName + " contains an out-of-range array property.");
+    }
+    indices.add(index);
+  }
+  if (indices.size !== length) {
+    throw new TypeError(fieldName + " must not contain sparse entries.");
+  }
+
+  const entries: unknown[] = [];
+  for (let index = 0; index < length; index += 1) {
+    let descriptor: PropertyDescriptor | undefined;
+    try {
+      descriptor = Object.getOwnPropertyDescriptor(arrayValue, String(index));
+    } catch {
+      throw new TypeError(fieldName + "[" + index + "] cannot be inspected safely.");
+    }
+    if (descriptor === undefined || !descriptor.enumerable || !("value" in descriptor)) {
+      throw new TypeError(fieldName + "[" + index + "] must be an enumerable own data property.");
+    }
+    entries.push(descriptor.value);
+  }
+  return entries;
+}
+
 /** Validate and detach product-owned data while preserving MajikMoney instances. */
 export function cloneProductData<TValue>(value: TValue): TValue {
   assertSafeProductDataGraph(value);

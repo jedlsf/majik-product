@@ -1,5 +1,8 @@
 import { MajikMoney } from "@thezelijah/majik-money";
-import { cloneProductData } from "../utils/clone-product-data.js";
+import {
+  cloneProductData,
+  readBoundedOwnDataArrayEntries
+} from "../utils/clone-product-data.js";
 import { isPlainRecord } from "@thezelijah/majik-sku";
 import type {
   MajikSKUCapability
@@ -24,10 +27,21 @@ function snapshotFactoryInput<
   input: CreateMajikProductInput<TType, TId, TAttributes, TCapability>
 ): Omit<CreateMajikProductInput<TType, TId, TAttributes, TCapability>, "capabilities"> {
   const data: Record<string, unknown> = {};
-  for (const key of Reflect.ownKeys(input)) {
+  let inputKeys: PropertyKey[];
+  try {
+    inputKeys = Reflect.ownKeys(input);
+  } catch {
+    throw new TypeError("Product factory input contains unreadable properties.");
+  }
+  for (const key of inputKeys) {
     if (key === "capabilities") continue;
     if (typeof key !== "string") throw new TypeError("Product factory input cannot contain symbol properties.");
-    const descriptor = Object.getOwnPropertyDescriptor(input, key);
+    let descriptor: PropertyDescriptor | undefined;
+    try {
+      descriptor = Object.getOwnPropertyDescriptor(input, key);
+    } catch {
+      throw new TypeError("Product factory input contains unreadable properties.");
+    }
     if (descriptor === undefined || !descriptor.enumerable) continue;
     if (!("value" in descriptor)) throw new TypeError("Product factory input properties must be data properties.");
     Object.defineProperty(data, key, {
@@ -43,7 +57,12 @@ function snapshotFactoryInput<
 function readCapabilitiesFromInput<TCapability extends MajikSKUCapability>(
   input: object
 ): readonly TCapability[] | undefined {
-  const descriptor = Object.getOwnPropertyDescriptor(input, "capabilities");
+  let descriptor: PropertyDescriptor | undefined;
+  try {
+    descriptor = Object.getOwnPropertyDescriptor(input, "capabilities");
+  } catch {
+    throw new TypeError("capabilities cannot be inspected safely.");
+  }
   if (descriptor === undefined) return undefined;
   if (!("value" in descriptor)) throw new TypeError("capabilities must be a data property.");
   return readCapabilities<TCapability>(descriptor.value);
@@ -53,21 +72,11 @@ function readCapabilities<TCapability extends MajikSKUCapability>(
   value: unknown
 ): readonly TCapability[] | undefined {
   if (value === undefined) return undefined;
-  if (!Array.isArray(value)) throw new TypeError("capabilities must be an array.");
-  const lengthDescriptor = Object.getOwnPropertyDescriptor(value, "length");
-  const length = lengthDescriptor?.value;
-  if (typeof length !== "number" || !Number.isSafeInteger(length) || length > MAJIK_PRODUCT_LIMITS.capabilities) {
-    throw new TypeError("capabilities exceeds the maximum of " + MAJIK_PRODUCT_LIMITS.capabilities + " entries.");
-  }
-  const capabilities: TCapability[] = [];
-  for (let index = 0; index < length; index += 1) {
-    const descriptor = Object.getOwnPropertyDescriptor(value, String(index));
-    if (descriptor === undefined || !("value" in descriptor)) {
-      throw new TypeError("capabilities[" + index + "] must be an own data property.");
-    }
-    capabilities.push(descriptor.value as TCapability);
-  }
-  return capabilities;
+  return readBoundedOwnDataArrayEntries(
+    value,
+    MAJIK_PRODUCT_LIMITS.capabilities,
+    "capabilities"
+  ) as TCapability[];
 }
 
 /**
