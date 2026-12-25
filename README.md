@@ -200,8 +200,28 @@ const januarySupply = product.getSupplyPlan(assertProductMonth("2027-01"));
 Monthly projections are derived from the forecast for one calendar month and the product's current cost configuration. They are never cached in product metadata and are explicitly labelled as estimates.
 
 ```ts
-const month = assertProductMonth("2027-01");
+import { MajikMoney } from "@thezelijah/majik-money";
+import {
+  assertProductMonth,
+  createMajikProduct,
+  ProductType
+} from "@thezelijah/majik-product";
 
+const product = createMajikProduct({
+  id: "monthly-projection-example",
+  name: "Monthly Projection Example",
+  category: "Examples",
+  type: ProductType.PHYSICAL,
+  price: MajikMoney.fromMajor(100, "PHP")
+});
+product.setCostComponents([{
+  id: "unit-cost",
+  name: "Unit Cost",
+  unitCost: MajikMoney.fromMajor(30, "PHP"),
+  quantity: 1
+}]);
+
+const month = assertProductMonth("2027-01");
 product.setSalesForecastEntry({
   month,
   expectedUnits: 100,
