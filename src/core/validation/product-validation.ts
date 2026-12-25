@@ -40,6 +40,7 @@ export const MAJIK_PRODUCT_VALIDATION_CODES = Object.freeze({
   limitExceeded: "majik-product.limit.exceeded"
 } as const);
 
+/** Union of stable machine-readable product validation issue codes. */
 export type MajikProductValidationCode =
   (typeof MAJIK_PRODUCT_VALIDATION_CODES)[keyof typeof MAJIK_PRODUCT_VALIDATION_CODES];
 

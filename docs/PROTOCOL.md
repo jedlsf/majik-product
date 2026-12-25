@@ -1,106 +1,119 @@
 # MajikProduct Protocol V1
 
-## Status
+This document describes the versioned JSON representation returned by MajikProduct and accepted by its parser.
 
-The V1 product JSON protocol was implemented and merged in Phase 6. The runtime and type tests cover envelope versions, explicit Money projection and reconstruction, supported metadata, round trips, and rejection of malformed or unsafe input. Phase 7 adds package-level tarball verification; this document does not claim that local checks have passed unless their output is recorded.
-
-The legacy MajikProduct 1.x serialized shape is not supported.
+The protocol is a data interchange format. It does not serialize live runtime capability instances or calculated monthly projections.
 
 ## Version ownership
 
-MajikProduct and MajikSKU have independent schema versions:
+The envelope contains two independent versions:
 
-- `schemaVersion` is owned by MajikProduct and is currently `MAJIK_PRODUCT_SCHEMA_VERSION = 1`.
-- `baseSchemaVersion` is owned by MajikSKU and is currently `MAJIK_SKU_BASE_SCHEMA_VERSION = 1`.
+- schemaVersion belongs to MajikProduct and is currently 1.
+- baseSchemaVersion belongs to MajikSKU and is currently 1.
 
-Both versions are required and independently verified during parsing. Neither substitutes for the other.
+Both values are required and checked independently. They are not interchangeable. An unsupported value is rejected.
 
-## V1 envelope
+## Envelope
 
-`MajikProduct.toJSON()` returns a plain-data `MajikProductJSON` projection:
+toJSON() returns the typed MajikProductJSON projection with this top-level shape:
 
-| Field | Meaning |
-| --- | --- |
-| `schemaVersion` | MajikProduct protocol version |
-| `baseSchemaVersion` | MajikSKU base-envelope version |
-| `__type` | Concrete type marker: `MajikProduct` |
-| `__object` | Projection marker: `json` |
-| `id` | Caller-supplied product identifier |
-| `slug`, `name` | Common SKU identity and presentation fields |
-| `category`, `type` | Common category and product classification |
-| `status` | Common lifecycle status |
-| `timestamp`, `last_update` | Canonical UTC timestamps |
-| `metadata` | Common SKU metadata and product-owned state |
-| `settings` | Lifecycle, visibility, and common system settings |
+~~~json
+{
+  "schemaVersion": 1,
+  "baseSchemaVersion": 1,
+  "__type": "MajikProduct",
+  "__object": "json",
+  "id": "coffee-beans-1kg",
+  "slug": "coffee-beans-1kg",
+  "name": "Coffee Beans — 1 kg",
+  "category": "Coffee",
+  "type": "physical",
+  "status": "draft",
+  "timestamp": "2026-01-01T00:00:00.000Z",
+  "last_update": "2026-01-01T00:00:00.000Z",
+  "metadata": {},
+  "settings": {
+    "status": "draft",
+    "visibility": "private"
+  }
+}
+~~~
 
-The duplicated root `category`, `type`, and `status` values must match their metadata/settings counterparts. Unsupported or unknown envelope fields are rejected rather than ignored.
+The metadata object is populated with the required common and product-owned fields. The example above shows the envelope shape; the empty metadata object is not a valid complete product payload.
 
-## Monetary representation
+The root category, type, and status values must agree with their corresponding metadata/settings values. The parser rejects unknown envelope and metadata fields rather than silently ignoring them.
 
-Every live `MajikMoney` value in the supported product metadata is represented using this canonical DTO:
+## Money representation
 
-```json
+Every live MajikMoney value in the supported product metadata is represented by a canonical DTO:
+
+~~~json
 {
   "__type": "MajikMoney",
-  "amount": "250000",
+  "amount": "85000",
   "currency": "PHP"
 }
-```
+~~~
 
-The amount is a canonical integer string in minor units. The currency must be present in MajikMoney's supported currency table. The parser reconstructs each value through `MajikMoney.parseFromJSON()`; it does not convert money through JavaScript floating-point numbers.
+The amount is an integer string expressed in minor currency units. The currency code must be supported by MajikMoney. The parser reconstructs values through MajikMoney; it does not convert currency amounts through JavaScript floating-point numbers.
 
-Money-bearing fields are:
+Money-bearing fields include:
 
-- `metadata.pricing.basePrice`;
-- optional `metadata.pricing.compareAtPrice`;
-- each `metadata.pricing.tiers[].unitPrice`;
-- each `metadata.costing.components[].unitCost`;
-- optional `metadata.planning.salesForecasts[].averageSellingPrice`.
+- metadata.pricing.basePrice;
+- metadata.pricing.compareAtPrice, when present;
+- metadata.pricing.tiers[].unitPrice;
+- metadata.costing.components[].unitCost;
+- metadata.planning.salesForecasts[].averageSellingPrice, when present.
 
-All product money values must use the product base-price currency. Mixed currencies are rejected by full product validation.
+Every live Money value in one product configuration must use the base-price currency. Mixed currencies are rejected.
 
 ## Product metadata
 
-The V1 metadata object contains the common MajikSKU fields and product-owned state:
+The metadata envelope contains:
 
-- optional `familyId`, `sku`, and `photos`;
-- required `category`, `type`, `description`, and bounded JSON-compatible `attributes`;
-- `pricing` with base price, optional compare-at price, and optional quantity tiers;
-- `costing` with caller-identified cost components;
-- discriminated tracked/untracked `inventory`;
-- `planning` with separate sales forecast and supply plan collections.
+- Shared SKU fields such as category, type, description, optional SKU code, and optional photos.
+- Optional familyId grouping metadata.
+- Bounded JSON-compatible product attributes.
+- Pricing with a required base price and optional comparison price and quantity tiers.
+- Costing with caller-identified cost components.
+- Tracked or untracked inventory policy.
+- Planning with separate monthly sales forecasts and supply plans.
 
-Financial projections and scenario adjustments are derived values and are not persisted in the product protocol. Runtime capability instances are excluded.
+Family grouping does not create a parent-child variant structure. Runtime capability objects are not part of the protocol.
 
 ## Serialization
 
-- `toJSON()` returns the V1 DTO and explicitly projects each known product money field.
-- `serialize(space?)` performs full product validation and delegates to MajikSKU's bounded safe JSON serialization boundary.
-- `serializeMajikProduct(product, space?)` is the named convenience function for the same validated serialization behavior.
-- No live MajikMoney instance, Decimal implementation object, or runtime capability object appears in the serialized result.
-- Unknown product metadata fields and unsupported attribute values are not silently converted or dropped.
+- toJSON() returns the typed V1 data-transfer object and explicitly projects each supported Money field.
+- serialize(space?) validates the product and returns bounded JSON text.
+- serializeMajikProduct(product, space?) is the named package helper for serialization.
+- Calculated projections and scenario adjustments are not persisted in the product envelope.
 
-The safe serialization boundary enforces MajikSKU's aggregate payload, nesting, and property limits. Attribute objects may not use the reserved `toJSON` key because the shared safe JSON projection intentionally omits that key.
+The serializer does not include live MajikMoney instances, Decimal internals, or runtime capability instances.
 
 ## Parsing
 
-`parseMajikProductJSON(input)` and its alias `parseFromJSON(input)` accept JSON text or a plain data object and:
+parseMajikProductJSON(input) and its alias parseFromJSON(input) accept JSON text or a plain data object.
 
-1. Bound JSON text by the shared aggregate payload byte limit before parsing.
-2. Validate the object graph without invoking getters.
-3. Reject cycles, unsupported values, sparse/accessor arrays, symbol keys, unknown fields, and malformed nested records.
-4. Require `__type: "MajikProduct"` and `__object: "json"`.
-5. Require and validate both product `schemaVersion` and MajikSKU `baseSchemaVersion`.
-6. Validate the exact known envelope, metadata, settings, inventory, planning, pricing, and costing field sets.
-7. Validate each Money DTO's exact shape, canonical integer amount, and supported currency.
-8. Reconstruct every known Money field as a live MajikMoney instance.
-9. Construct a MajikProduct and run the full inherited and product-specific validation.
-10. Reject the entire input if any required field, version, shape, currency, or product invariant fails.
+The parser:
 
-The parser does not accept live MajikMoney instances as substitutes for Money DTOs in an object payload. Object inputs must use the same wire representation as JSON text inputs.
+1. Bounds JSON text before parsing it.
+2. Checks the input graph without executing caller-provided getters.
+3. Rejects cycles, unsupported values, sparse or accessor arrays, symbol keys, and unsupported fields.
+4. Requires the MajikProduct type and JSON markers.
+5. Requires both supported schema versions.
+6. Validates known envelope, metadata, settings, pricing, costing, inventory, and planning shapes.
+7. Checks Money DTO shape, canonical amount strings, and supported currency codes.
+8. Reconstructs each supported Money field as a live MajikMoney instance.
+9. Creates a MajikProduct and runs inherited and product-specific validation.
 
-## Compatibility and future migration
+An object input must use the same wire DTO shape as JSON text. A live MajikMoney instance is not accepted as a substitute for the Money DTO in a protocol object.
 
-There is no compatibility parser or automatic conversion from the legacy MajikProduct 1.x representation, including its `srp`, legacy metadata, cached finance, or supply-plan shape.
+## Unsupported data and compatibility
 
-Unsupported future product schema versions and unsupported MajikSKU base versions fail closed. A future product protocol version must define an explicit migration from V1 rather than being interpreted as V1.
+The parser rejects unsupported future product or base schema versions, unknown fields, malformed Money values, and invalid product state.
+
+The legacy MajikProduct 1.x serialized shape is not supported. There is no automatic 1.x parser or migration. Applications that hold legacy data must build and test an explicit migration before supplying that data to the V1 parser.
+
+## Protocol consumers
+
+Applications should persist the serialized text or DTO in their own storage layer and retain responsibility for database transactions, access control, audit history, concurrency, transport security, and schema migration policy.
