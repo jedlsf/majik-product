@@ -198,14 +198,14 @@
 - parseMajikProductJSON(input: string | unknown): MajikProduct.
 - serializeMajikProduct(product, space?): string.
 
-- [ ] Step 1: Test V1 envelope, independent product/base versions, every nested Money value, JSON text parsing, and round-trip equality.
-- [ ] Step 2: Test unsupported versions, missing fields, malformed Money DTOs, unsupported currency, mixed currency, accessors/getters, cycles, oversized graphs, and unsupported values.
-- [ ] Step 3: Run tests and confirm failure.
-- [ ] Step 4: Implement explicit MajikMoney projection and reconstruction; do not recursively convert arbitrary unvalidated objects.
-- [ ] Step 5: Override toJSON() with a plain-data projection of inherited base fields and serialized Money values; rely on inherited serialize() for full validation and safe text.
-- [ ] Step 6: Validate versions before construction and reject legacy 1.x JSON.
-- [ ] Step 7: Run focused tests and verify every supported product field round-trips.
-- [ ] Step 8: Commit the protocol and serialization layer.
+- [x] Step 1: Add tests for the V1 envelope, independent product/base versions, every nested Money value, JSON text/object parsing, and round-trip equality.
+- [x] Step 2: Add rejection tests for unsupported versions, missing/unknown fields, malformed Money DTOs, unsupported/mixed currencies, accessors/getters, cycles, oversized graphs, sparse arrays, and unsupported values.
+- [ ] Step 3: Execute the focused tests against the implemented protocol.
+- [x] Step 4: Implement explicit MajikMoney projection and reconstruction; do not recursively coerce arbitrary objects into Money instances.
+- [x] Step 5: Override toJSON() with a typed plain-data V1 projection and use the inherited serialize() safe text boundary.
+- [x] Step 6: Validate both schema versions and the exact known envelope before construction; reject legacy 1.x JSON.
+- [ ] Step 7: Execute focused tests/typecheck and verify every supported product field round-trips.
+- [x] Step 8: Implement the protocol and serialization layer on the consolidated Phase 6 branch.
 
 ## Task 9: Complete facades, utility export, and package verification
 
