@@ -93,6 +93,20 @@ function readInitValue(init: object, key: string): unknown {
   return descriptor.value;
 }
 
+/** Lock a class-owned immutable instance field after base construction. */
+function protectImmutableInstanceField(instance: object, key: string): void {
+  const descriptor = Object.getOwnPropertyDescriptor(instance, key);
+  if (descriptor === undefined || !("value" in descriptor)) {
+    throw new TypeError(key + " must be initialized as an own data property.");
+  }
+  Object.defineProperty(instance, key, {
+    value: descriptor.value,
+    enumerable: descriptor.enumerable,
+    configurable: false,
+    writable: false
+  });
+}
+
 /**
  * MajikSKU's common validator expects its metadata graph to be JSON-safe.
  * MajikProduct keeps live MajikMoney objects, so pass the base constructor a
@@ -209,7 +223,17 @@ export class MajikProduct<
       planning: normalizeProductPlanning(initialMetadata.planning)
     };
     this.settings = cloneProductData(readInitValue(init, "settings")) as ProductSettings;
-    this.capabilities = new MajikSKUCapabilityRegistry<TCapability>();
+
+    const capabilityRegistry = new MajikSKUCapabilityRegistry<TCapability>();
+    Object.defineProperty(this, "capabilities", {
+      value: capabilityRegistry,
+      enumerable: true,
+      configurable: false,
+      writable: false
+    });
+    for (const field of ["id", "timestamp", "__type", "__object"] as const) {
+      protectImmutableInstanceField(this, field);
+    }
 
     const capabilitiesValue = (() => {
       try {
@@ -230,7 +254,7 @@ export class MajikProduct<
         "init.capabilities"
       );
       for (const capability of capabilities) {
-        this.capabilities.register(capability as TCapability);
+        capabilityRegistry.register(capability as TCapability);
       }
     }
 
