@@ -44,3 +44,17 @@ void metadata;
 void serialized;
 void basePrice;
 void aliasPrice;
+
+const customProduct = createMajikProduct({
+  id: assertProductId("custom-protocol-types"),
+  name: "Custom Protocol Types",
+  category: "Tests",
+  type: "custom-offer",
+  price: MajikMoney.fromMajor(150, "PHP"),
+  attributes: {
+    classification: "custom",
+    enabled: true
+  }
+});
+const customDTO: MajikProductJSON<"custom-offer"> = customProduct.toJSON();
+void customDTO;
