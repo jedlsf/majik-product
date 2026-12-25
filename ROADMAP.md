@@ -92,7 +92,7 @@ This roadmap tracks the V2 rewrite. It is organized by independently reviewable 
 - [x] Add focused runtime and compile-time coverage for projection calculations, currency boundaries, adjustments, missing data, and uncached behavior.
 - [ ] Execute Phase 5 runtime/type tests and the full check sequence against lockfile-installed dependencies.
 
-**Status:** Phase 5 implementation is in the current consolidated pull request; verification remains pending.
+**Status:** Phase 5 implementation was merged in PR #7; verification remains pending.
 
 **Exit criteria:** Tests prove correct zero boundaries, currency checks, forecast semantics, adjustment arithmetic, and no stale finance cache. Test execution remains pending.
 
