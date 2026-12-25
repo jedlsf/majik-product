@@ -19,6 +19,8 @@ The legacy MajikProduct 1.x API and serialized shape are unsupported. Documentat
 | [Architecture](./ARCHITECTURE.md) | Source layout, ownership, data model, and dependency boundaries |
 | [API reference](./API_REFERENCE.md) | Implemented public classes, contracts, methods, and package entry points |
 | [Protocol V1](./PROTOCOL.md) | Implemented V1 serialized envelope, versioning, Money representation, and parser rules |
+| [Security policy](../SECURITY.md) | Vulnerability reporting and documented implementation boundaries |
+| [2.0.0 release notes draft](../RELEASE_NOTES.md) | Planned breaking-release highlights and publication gate |
 
 ## Design and implementation records
 
