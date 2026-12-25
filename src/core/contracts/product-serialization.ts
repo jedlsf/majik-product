@@ -1,5 +1,5 @@
 import type { MajikMoneyJSON } from "@thezelijah/majik-money";
-import { MAJIK_SKU_BASE_SCHEMA_VERSION } from "@thezelijah/majik-sku/majik-sku";
+import type { MAJIK_SKU_BASE_SCHEMA_VERSION } from "@thezelijah/majik-sku/majik-sku";
 import type {
   ProductCostComponent,
   ProductCosting,
@@ -15,7 +15,7 @@ import type {
 import type { ProductAttributes } from "../types/product-attributes.js";
 import type { ProductId } from "../types/product-id.js";
 import type { ProductType } from "../constants/product.js";
-import { MAJIK_PRODUCT_SCHEMA_VERSION } from "../constants/product.js";
+import type { MAJIK_PRODUCT_SCHEMA_VERSION } from "../constants/product.js";
 
 /** Canonical MajikMoney wire value: an integer minor-unit string and known currency. */
 export interface MajikProductMoneyJSON extends MajikMoneyJSON {
