@@ -158,10 +158,31 @@ try {
     ["pack", "--json", "--pack-destination", temporaryRoot],
     { shell: isWindows }
   );
-  const packResult = JSON.parse(packOutput);
-  assert.ok(Array.isArray(packResult) && packResult.length === 1, "npm pack did not return one package result.");
+  const parsedPackOutput = JSON.parse(packOutput);
+  const packResults = Array.isArray(parsedPackOutput)
+    ? parsedPackOutput
+    : parsedPackOutput !== null && typeof parsedPackOutput === "object"
+      ? Array.isArray(parsedPackOutput.files)
+        ? [parsedPackOutput]
+        : Object.values(parsedPackOutput)
+      : [];
 
-  const packedFiles = new Set(packResult[0].files.map((entry) => normalizePackPath(entry.path)));
+  assert.equal(
+    packResults.length,
+    1,
+    "npm pack did not return exactly one package result in a supported JSON format."
+  );
+
+  const packResult = packResults[0];
+  assert.ok(
+    packResult !== null &&
+      typeof packResult === "object" &&
+      Array.isArray(packResult.files),
+    "npm pack returned a package result without a files array."
+  );
+  assert.equal(typeof packResult.filename, "string", "npm pack returned a package result without a tarball filename.");
+
+  const packedFiles = new Set(packResult.files.map((entry) => normalizePackPath(entry.path)));
   const expectedFiles = [
     "package.json",
     "README.md",
@@ -188,7 +209,7 @@ try {
     }
   }
 
-  const tarballPath = path.join(temporaryRoot, packResult[0].filename);
+  const tarballPath = path.join(temporaryRoot, packResult.filename);
   const packageDirectory = path.join(
     temporaryRoot,
     "node_modules",
