@@ -2,6 +2,9 @@ import { describe, expect, it } from "vitest";
 import { MajikMoney } from "@thezelijah/majik-money";
 import {
   assertProductMonth,
+  calculateGrossMargin,
+  calculateMarkupRatio,
+  calculateUnitProfit,
   createMajikProduct,
   ProductType
 } from "../../../../src/index.js";
@@ -30,6 +33,22 @@ function createProduct() {
 }
 
 describe("MajikProduct monthly financial projections", () => {
+  it("exposes precise unit profit and ratio calculators with currency-safe zero boundaries", () => {
+    const price = MajikMoney.fromMajor(100, "PHP");
+    const cost = MajikMoney.fromMajor(30, "PHP");
+    const zero = MajikMoney.zero("PHP");
+
+    expect(calculateUnitProfit(price, cost).toMinorString()).toBe("7000");
+    expect(calculateGrossMargin(price, cost)).toBeCloseTo(0.7, 12);
+    expect(calculateMarkupRatio(price, cost)).toBeCloseTo(7 / 3, 12);
+    expect(calculateGrossMargin(zero, zero)).toBe(0);
+    expect(calculateMarkupRatio(zero, zero)).toBe(0);
+
+    expect(() => calculateUnitProfit(zero, MajikMoney.zero("USD"))).toThrow(/currency mismatch/i);
+    expect(() => calculateGrossMargin(zero, MajikMoney.zero("USD"))).toThrow(/currency mismatch/i);
+    expect(() => calculateMarkupRatio(zero, MajikMoney.zero("USD"))).toThrow(/currency mismatch/i);
+  });
+
   it("projects revenue, COGS, gross profit, and margin from the base price", () => {
     const product = createProduct();
     product.setSalesForecastEntry({
@@ -135,6 +154,16 @@ describe("MajikProduct monthly financial projections", () => {
 
     expect(product.getMonthlyProjection(month("2027-02")).plannedUnits).toBeNull();
     expect(product.getMonthlyProjection(month("2027-02")).supplyGapUnits).toBeNull();
+
+    product.setSupplyPlanEntry({
+      month: month("2027-03"),
+      plannedUnits: 50
+    });
+    const supplyOnlyMonth = product.getMonthlyProjection(month("2027-03"));
+    expect(supplyOnlyMonth.expectedUnits).toBe(0);
+    expect(supplyOnlyMonth.plannedUnits).toBe(50);
+    expect(supplyOnlyMonth.supplyGapUnits).toBe(0);
+    expect(supplyOnlyMonth.grossRevenue.toMinorString()).toBe("0");
   });
 
   it("returns zero units and zero projected money when no forecast exists", () => {
