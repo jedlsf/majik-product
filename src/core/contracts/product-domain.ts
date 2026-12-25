@@ -36,8 +36,9 @@ export interface ProductCostComponent {
 }
 
 /** Fields that may change on an existing component; its caller-owned ID is stable. */
-export type ProductCostComponentUpdate = Partial<
-  Pick<ProductCostComponent, "name" | "unitCost" | "quantity" | "unit">
+export type ProductCostComponentUpdate = Omit<
+  Partial<Pick<ProductCostComponent, "name" | "unitCost" | "quantity" | "unit">>,
+  "unit"
 > & {
   /** Explicit undefined removes the optional unit label. */
   readonly unit?: string | undefined;
