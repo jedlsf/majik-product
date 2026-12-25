@@ -12,6 +12,7 @@ import {
   MAJIK_PRODUCT_SCHEMA_VERSION
 } from "../constants/product.js";
 import { MajikProduct } from "../majik-product.js";
+import type { MajikSKUCapability } from "@thezelijah/majik-sku/capabilities";
 import type {
   MajikProductInit,
   ProductCostComponent,
@@ -452,7 +453,7 @@ function parseSettings(value: unknown): ProductSettings {
   };
 }
 
-function parseMetadata(value: unknown): ProductMetadata {
+function parseMetadata(value: unknown): ProductMetadata<string, ProductAttributes> {
   const record = readRecord(
     value,
     "metadata",
@@ -474,7 +475,7 @@ function parseMetadata(value: unknown): ProductMetadata {
   };
 }
 
-function parseEnvelope(input: unknown): MajikProduct {
+function parseEnvelope(input: unknown): MajikProduct<string, ProductId, ProductAttributes> {
   let safeGraphChecked = false;
   try {
     assertSafeDataGraph(input, "MajikProduct JSON");
@@ -519,11 +520,11 @@ function parseEnvelope(input: unknown): MajikProduct {
     metadata,
     settings
   };
-  return new MajikProduct(init);
+  return new MajikProduct<string, ProductId, ProductAttributes>(init);
 }
 
 /** Parse a MajikProduct V1 JSON string or plain data object. */
-export function parseMajikProductJSON(input: string | unknown): MajikProduct {
+export function parseMajikProductJSON(input: string | unknown): MajikProduct<string, ProductId, ProductAttributes> {
   let parsed: unknown = input;
   if (typeof input === "string") {
     if (utf8ByteLength(input) > MAJIK_SKU_SECURITY_LIMITS.aggregatePayloadBytes) {
@@ -539,12 +540,20 @@ export function parseMajikProductJSON(input: string | unknown): MajikProduct {
 }
 
 /** Alias for the package's conventional parse-from-JSON entry point. */
-export function parseFromJSON(input: string | unknown): MajikProduct {
+export function parseFromJSON(input: string | unknown): MajikProduct<string, ProductId, ProductAttributes> {
   return parseMajikProductJSON(input);
 }
 
 /** Serialize one valid MajikProduct through its V1 JSON projection. */
-export function serializeMajikProduct(product: MajikProduct, space?: string | number): string {
+export function serializeMajikProduct<
+  TType extends string,
+  TId extends string,
+  TAttributes extends ProductAttributes,
+  TCapability extends MajikSKUCapability
+>(
+  product: MajikProduct<TType, TId, TAttributes, TCapability>,
+  space?: string | number
+): string {
   if (!(product instanceof MajikProduct)) {
     throw new TypeError("product must be a MajikProduct instance.");
   }
