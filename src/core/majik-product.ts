@@ -810,8 +810,13 @@ export class MajikProduct<
    * remain independent; all nested MajikMoney values are projected to their
    * canonical DTOs before the result is returned.
    */
-  // @ts-expect-error The V1 wire DTO intentionally replaces live MajikMoney metadata with plain Money JSON values.
-  override toJSON(): MajikProductJSON<TType, TId, TAttributes> {
+  override toJSON(): MajikProductJSON<TType, TId, TAttributes>;
+  override toJSON(): ReturnType<
+    MajikSKU<ProductMetadata<TType, TAttributes>, ProductSettings, TId>["toJSON"]
+  >;
+  override toJSON():
+    | MajikProductJSON<TType, TId, TAttributes>
+    | ReturnType<MajikSKU<ProductMetadata<TType, TAttributes>, ProductSettings, TId>["toJSON"]> {
     this.assertValid();
     const baseProjection = this.toBaseJSON();
     const dto = {
