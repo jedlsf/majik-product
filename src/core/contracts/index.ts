@@ -7,6 +7,8 @@ export type {
   ProductCosting,
   ProductInventory,
   ProductMetadata,
+  ProductMonthlyProjection,
+  ProductMonthlyProjectionAdjustments,
   ProductPlanning,
   ProductPriceTier,
   ProductPricing,
