@@ -76,7 +76,7 @@ function readRecord(
 
   let keys: PropertyKey[];
   try {
-    keys = Reflect.ownKeys(value);
+    keys = Reflect.ownKeys(candidate);
   } catch {
     fail(field, "contains unreadable properties");
   }
@@ -133,10 +133,11 @@ function readArray<TValue>(
     fail(field, "cannot be inspected safely");
   }
   if (!array) fail(field, "must be an array");
+  const candidate = value as readonly unknown[];
 
   let lengthDescriptor: PropertyDescriptor | undefined;
   try {
-    lengthDescriptor = Object.getOwnPropertyDescriptor(value, "length");
+    lengthDescriptor = Object.getOwnPropertyDescriptor(candidate, "length");
   } catch {
     fail(field, "has an unreadable length");
   }
@@ -171,7 +172,7 @@ function readArray<TValue>(
   for (let index = 0; index < length; index += 1) {
     let descriptor: PropertyDescriptor | undefined;
     try {
-      descriptor = Object.getOwnPropertyDescriptor(value, String(index));
+      descriptor = Object.getOwnPropertyDescriptor(candidate, String(index));
     } catch {
       fail(field + "[" + index + "]", "cannot be inspected safely");
     }
