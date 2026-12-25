@@ -4,7 +4,7 @@ Welcome to the documentation for @thezelijah/majik-product.
 
 ## Current implementation status
 
-Phases 0–3 (package foundation, MajikSKU subclass, pricing, costing, and inventory transitions) are merged. Phase 4 monthly sales forecast and supply planning operations are implemented in the current pull request; focused runtime/type tests and the full check remain pending local verification. Financial projections and the versioned product JSON protocol are deferred to later phases.
+Phases 0–4 (package foundation, MajikSKU subclass, pricing, costing, inventory transitions, and monthly planning) are merged. Phase 5 financial projections and explicit modelling adjustments are implemented in the current consolidated pull request; focused runtime/type tests and the full check remain pending local verification. The versioned product JSON protocol is deferred to Phase 6.
 
 The legacy MajikProduct 1.x API and serialized shape are unsupported. Documentation must not imply compatibility with them.
 
@@ -12,7 +12,7 @@ The legacy MajikProduct 1.x API and serialized shape are unsupported. Documentat
 
 | Document | Purpose |
 | --- | --- |
-| [Package README](../README.md) | Overview, implemented Phase 0–4 usage, and product concepts |
+| [Package README](../README.md) | Overview, implemented Phase 0–5 usage, and product concepts |
 | [Masterplan](../MASTERPLAN.md) | Product vision, scope, domain boundaries, and acceptance criteria |
 | [Roadmap](../ROADMAP.md) | Phased implementation and release milestones |
 | [Implementation checklist](../CHECKLIST.md) | Task-level completion and verification checklist |
