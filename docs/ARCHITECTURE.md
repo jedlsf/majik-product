@@ -108,7 +108,7 @@ Mutations replace the affected nested structure after validating a candidate nex
 
 Phase 1 provides the typed product model, caller-owned branded ID helper, built-in classification/settings constants, factory defaults, MajikSKU capability-registry composition, product-owned validation, and atomic replacement methods for product substructures.
 
-The product contracts distinguish pricing tiers from monthly blended selling prices, costing inputs from derived unit costs, tracked/untracked inventory policy from stock movements, and sales forecasts from planned supply. The product schema-version constant is reserved; the money-aware product DTO and parser remain outside the Phase 1 base-envelope projection.
+The product contracts distinguish pricing tiers from monthly blended selling prices, costing inputs from derived unit costs, tracked/untracked inventory policy from stock movements, and sales forecasts from planned supply. The product schema version is independent of the MajikSKU base version. Phase 6 supplies the product V1 Money-aware DTO, explicit serializer/reconstructor, and strict parser without changing MajikSKU's base envelope.
 
 ## Monetary policy
 
@@ -152,9 +152,13 @@ Supply coverage is kept separate from the financial totals. When a supply plan e
 
 Monthly results carry kind: "estimate". These projections are not recorded sales, stock movements, tax calculations, cash receipts, ledger entries, financial statements, or actual accounting results.
 
-## Protocol boundaries
+## Protocol and serialization boundaries
 
-MajikProduct owns schemaVersion; MajikSKU owns baseSchemaVersion. Product serialization converts every MajikMoney instance to its JSON form. Parsing validates both versions and reconstructs all money values. The parser rejects unsupported and legacy formats.
+MajikProduct owns `schemaVersion`; MajikSKU owns `baseSchemaVersion`. MajikProduct overrides `toJSON()` to produce the V1 product envelope while preserving the inherited base fields. It explicitly projects only known product Money fields through `serialization/product-money.ts` and builds metadata DTOs through `serialization/product-metadata.ts`. The final DTO is checked through the MajikSKU-compatible bounded safe-data boundary; inherited `serialize()` then emits the JSON text.
+
+The V1 parser lives under `protocol/`. It validates the input graph without executing getters, enforces exact known record keys and dense bounded arrays, verifies the two independent schema versions, reconstructs each allowed Money DTO through MajikMoney, creates a MajikProduct, and runs full inherited/product validation. It does not recursively coerce arbitrary objects into Money values.
+
+The product interchange format excludes runtime capability objects and derived finance projections. Unsupported future/base versions and the legacy 1.x shape are rejected. Product metadata attributes are bounded JSON data; the reserved `toJSON` key is disallowed because the shared safe JSON serializer intentionally omits it.
 
 ## Public imports
 
