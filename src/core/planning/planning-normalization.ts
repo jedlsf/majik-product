@@ -11,13 +11,44 @@ function assertEntryCollection<T>(
   entries: readonly T[],
   maximum: number,
   label: string
-): void {
-  if (!Array.isArray(entries)) {
+): number {
+  let isArray = false;
+  try {
+    isArray = Array.isArray(entries);
+  } catch {
+    throw new TypeError(label + " cannot be inspected safely.");
+  }
+  if (!isArray) {
     throw new TypeError(label + " must be an array.");
   }
-  if (entries.length > maximum) {
+
+  let lengthDescriptor: PropertyDescriptor | undefined;
+  try {
+    lengthDescriptor = Object.getOwnPropertyDescriptor(entries, "length");
+  } catch {
+    throw new TypeError(label + " has an unreadable array length.");
+  }
+  const length: unknown = lengthDescriptor?.value;
+  if (typeof length !== "number" || !Number.isSafeInteger(length) || length < 0) {
+    throw new TypeError(label + " must have a valid own array length.");
+  }
+  if (length > maximum) {
     throw new RangeError(label + " exceeds the maximum of " + maximum + " entries.");
   }
+  return length;
+}
+
+function readArrayEntry<T>(entries: readonly T[], index: number, label: string): T {
+  let descriptor: PropertyDescriptor | undefined;
+  try {
+    descriptor = Object.getOwnPropertyDescriptor(entries, String(index));
+  } catch {
+    throw new TypeError(label + " cannot be inspected safely.");
+  }
+  if (descriptor === undefined || !("value" in descriptor)) {
+    throw new TypeError(label + " must be an own data property.");
+  }
+  return descriptor.value as T;
 }
 
 function isPlainRecordSafely(value: unknown): value is Record<string, unknown> {
@@ -50,14 +81,15 @@ function readOwnDataProperty(record: object, property: string, field: string): u
 
 function normalizeMonths<T extends { readonly month: string }>(
   entries: readonly T[],
+  length: number,
   label: string
 ): readonly T[] {
   const seen = new Set<string>();
   const records: Array<{ entry: T; month: string }> = [];
 
-  for (let index = 0; index < entries.length; index += 1) {
-    const entry = entries[index];
+  for (let index = 0; index < length; index += 1) {
     const field = label + "[" + index + "]";
+    const entry = readArrayEntry(entries, index, field);
     assertPlainEntry(entry, field);
 
     const monthValue = readOwnDataProperty(entry, "month", field + ".month");
@@ -81,11 +113,15 @@ function normalizeMonths<T extends { readonly month: string }>(
 export function normalizeSalesForecasts(
   entries: readonly ProductSalesForecast[]
 ): readonly ProductSalesForecast[] {
-  assertEntryCollection(entries, MAJIK_PRODUCT_LIMITS.salesForecasts, "salesForecasts");
+  const length = assertEntryCollection(
+    entries,
+    MAJIK_PRODUCT_LIMITS.salesForecasts,
+    "salesForecasts"
+  );
 
-  for (let index = 0; index < entries.length; index += 1) {
-    const entry = entries[index];
+  for (let index = 0; index < length; index += 1) {
     const field = "salesForecasts[" + index + "]";
+    const entry = readArrayEntry(entries, index, field);
     assertPlainEntry(entry, field);
 
     const expectedUnits = readOwnDataProperty(entry, "expectedUnits", field + ".expectedUnits");
@@ -98,18 +134,22 @@ export function normalizeSalesForecasts(
     }
   }
 
-  return normalizeMonths(entries, "salesForecasts");
+  return normalizeMonths(entries, length, "salesForecasts");
 }
 
 /** Validate and chronologically normalize a complete monthly supply plan. */
 export function normalizeSupplyPlans(
   entries: readonly ProductSupplyPlan[]
 ): readonly ProductSupplyPlan[] {
-  assertEntryCollection(entries, MAJIK_PRODUCT_LIMITS.supplyPlans, "supplyPlans");
+  const length = assertEntryCollection(
+    entries,
+    MAJIK_PRODUCT_LIMITS.supplyPlans,
+    "supplyPlans"
+  );
 
-  for (let index = 0; index < entries.length; index += 1) {
-    const entry = entries[index];
+  for (let index = 0; index < length; index += 1) {
     const field = "supplyPlans[" + index + "]";
+    const entry = readArrayEntry(entries, index, field);
     assertPlainEntry(entry, field);
 
     const plannedUnits = readOwnDataProperty(entry, "plannedUnits", field + ".plannedUnits");
@@ -122,7 +162,7 @@ export function normalizeSupplyPlans(
     }
   }
 
-  return normalizeMonths(entries, "supplyPlans");
+  return normalizeMonths(entries, length, "supplyPlans");
 }
 
 /** Normalize both planning collections independently without conflating their meanings. */
