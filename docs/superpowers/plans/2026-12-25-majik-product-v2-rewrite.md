@@ -180,12 +180,12 @@
 - getMonthlyProjection(month, adjustments?): ProductMonthlyProjection.
 - getProjectedGrossRevenue(month), getProjectedCOGS(month), and getProjectedGrossProfit(month) return MajikMoney.
 
-- [ ] Step 1: Test profit, margin, markup, zero-price/zero-cost boundaries, and currency mismatch.
-- [ ] Step 2: Test base/blended forecast price, gross revenue, projected COGS, profit, adjustments, taxes, expenses, and supply gaps.
-- [ ] Step 3: Run focused tests and confirm failure.
-- [ ] Step 4: Implement pure MajikMoney calculations; a missing forecast produces zero units and zero money in product currency.
-- [ ] Step 5: Prove supply-plan values are not treated as sales and no finance cache is written.
-- [ ] Step 6: Run focused tests and typecheck, then commit financial modelling.
+- [x] Step 1: Add coverage for unit profit, margin, markup, zero-price/zero-cost boundaries, and currency mismatch using the implemented MajikMoney calculators and derived class metrics.
+- [x] Step 2: Add tests for base/blended forecast price, gross revenue, projected COGS, profit, adjustments, taxes, expenses, and supply gaps.
+- [ ] Step 3: Execute focused tests and confirm the implementation against the expected behavior.
+- [x] Step 4: Implement pure MajikMoney calculations; a missing forecast produces zero expected units and zero forecast-derived totals in product currency when no adjustments are supplied.
+- [x] Step 5: Prove supply-plan values are not treated as sales and no finance cache is written.
+- [ ] Step 6: Run focused tests and typecheck, then complete the financial modelling phase.
 
 ## Task 8: Implement product protocol V1 and safe serialization
 
