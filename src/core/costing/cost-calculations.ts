@@ -28,12 +28,14 @@ export function calculateUnitProfit(unitPrice: MajikMoney, unitCost: MajikMoney)
 
 /** Return gross margin as a decimal ratio (0.25 means 25%). */
 export function calculateGrossMargin(unitPrice: MajikMoney, unitCost: MajikMoney): number {
+  const unitProfit = calculateUnitProfit(unitPrice, unitCost);
   if (unitPrice.isZero()) return 0;
-  return calculateUnitProfit(unitPrice, unitCost).ratio(unitPrice);
+  return unitProfit.ratio(unitPrice);
 }
 
 /** Return markup as a decimal ratio (0.5 means 50%). */
 export function calculateMarkupRatio(unitPrice: MajikMoney, unitCost: MajikMoney): number {
+  const unitProfit = calculateUnitProfit(unitPrice, unitCost);
   if (unitCost.isZero()) return 0;
-  return calculateUnitProfit(unitPrice, unitCost).ratio(unitCost);
+  return unitProfit.ratio(unitCost);
 }
