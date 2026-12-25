@@ -22,13 +22,26 @@ import type { ProductAttributes } from "./types/product-attributes.js";
 import type {
   MajikProductInit,
   MajikProductUpdate,
+  ProductCostComponent,
+  ProductCostComponentUpdate,
   ProductCosting,
   ProductInventory,
   ProductMetadata,
   ProductPlanning,
+  ProductPriceTier,
   ProductPricing,
   ProductSettings
 } from "./contracts/product-domain.js";
+import {
+  normalizeProductPricing,
+  selectUnitPrice
+} from "./pricing/index.js";
+import {
+  calculateGrossMargin,
+  calculateMarkupRatio,
+  calculateUnitCost,
+  calculateUnitProfit
+} from "./costing/index.js";
 import { validateProduct } from "./validation/product-validation.js";
 import {
   assertSafeProductDataGraph,
@@ -163,7 +176,13 @@ export class MajikProduct<
 
   constructor(init: ProductInit<TType, TId, TAttributes, TCapability>) {
     super(createMajikSKUCompatibleInit(init));
-    this.metadata = cloneProductData(readInitValue(init, "metadata")) as ProductMetadata<TType, TAttributes>;
+    const initialMetadata = cloneProductData(
+      readInitValue(init, "metadata")
+    ) as ProductMetadata<TType, TAttributes>;
+    this.metadata = {
+      ...initialMetadata,
+      pricing: normalizeProductPricing(initialMetadata.pricing)
+    };
     this.settings = cloneProductData(readInitValue(init, "settings")) as ProductSettings;
     this.capabilities = new MajikSKUCapabilityRegistry<TCapability>();
 
@@ -268,6 +287,15 @@ export class MajikProduct<
     const nextMetadata = hasMetadata
       ? mergeProductData(this.metadata, safeUpdate.metadata, "metadata")
       : this.metadata;
+    if (
+      hasMetadata &&
+      isPlainRecord(safeUpdate.metadata) &&
+      Object.prototype.hasOwnProperty.call(safeUpdate.metadata, "pricing")
+    ) {
+      (nextMetadata as { pricing: ProductPricing }).pricing = normalizeProductPricing(
+        (nextMetadata as { pricing: ProductPricing }).pricing
+      );
+    }
     const nextSettings = hasSettings
       ? mergeProductData(this.settings, safeUpdate.settings, "settings")
       : this.settings;
@@ -340,10 +368,64 @@ export class MajikProduct<
     );
   }
 
-  /** Replace the pricing configuration after validating the complete next state. */
+  /** Replace pricing after canonicalizing tier order and validating the complete next state. */
   setPricing(pricing: ProductPricing): this {
     const copied = cloneProductData(pricing);
-    return this.updateMetadata({ pricing: copied } as Partial<ProductMetadata<TType, TAttributes>>);
+    const normalized = normalizeProductPricing(copied);
+    return this.updateMetadata({ pricing: normalized } as Partial<ProductMetadata<TType, TAttributes>>);
+  }
+
+  /** Resolve a per-unit order-line price using the highest matching quantity tier. */
+  getUnitPrice(quantity: number): MajikMoney {
+    this.assertValid();
+    return selectUnitPrice(this.metadata.pricing, quantity);
+  }
+
+  /** Add one unique quantity tier and keep the collection in ascending order. */
+  addPriceTier(tier: ProductPriceTier): this {
+    const currentTiers = this.metadata.pricing.tiers ?? [];
+    return this.setPricing({
+      ...this.metadata.pricing,
+      tiers: [...currentTiers, tier]
+    });
+  }
+
+  /** Remove a tier by its minimum quantity. Missing tiers are reported explicitly. */
+  removePriceTier(minimumQuantity: number): this {
+    if (!Number.isSafeInteger(minimumQuantity) || minimumQuantity <= 0) {
+      throw new TypeError("minimumQuantity must be a positive safe integer.");
+    }
+    this.assertValid();
+    const currentTiers = this.metadata.pricing.tiers ?? [];
+    const nextTiers = currentTiers.filter((tier) => tier.minimumQuantity !== minimumQuantity);
+    if (nextTiers.length === currentTiers.length) {
+      throw new RangeError("No price tier exists for minimum quantity " + minimumQuantity + ".");
+    }
+    return this.setPricing({ ...this.metadata.pricing, tiers: nextTiers });
+  }
+
+  /** Total per-product cost, derived from current component inputs on every read. */
+  get unitCost(): MajikMoney {
+    this.assertValid();
+    return calculateUnitCost(this.metadata.costing.components, this.price.currency.code);
+  }
+
+  /** Current base-price profit per product; may be negative when costs exceed price. */
+  get unitProfit(): MajikMoney {
+    this.assertValid();
+    return calculateUnitProfit(this.price, this.unitCost);
+  }
+
+  /** Gross margin as a decimal ratio; 0.25 represents 25%. */
+  get grossMargin(): number {
+    this.assertValid();
+    return calculateGrossMargin(this.price, this.unitCost);
+  }
+
+  /** Markup as a decimal ratio; 0.5 represents 50%. */
+  get markupRatio(): number {
+    this.assertValid();
+    return calculateMarkupRatio(this.price, this.unitCost);
   }
 
   /** Update the base price while retaining comparison price and existing tiers. */
@@ -351,6 +433,95 @@ export class MajikProduct<
     this.assertValid();
     const pricing: ProductPricing = { ...this.metadata.pricing, basePrice: price };
     return this.setPricing(pricing);
+  }
+
+  /** Add one caller-identified cost component. */
+  addCostComponent(component: ProductCostComponent): this {
+    return this.setCostComponents([...this.metadata.costing.components, component]);
+  }
+
+  /**
+   * Update an existing cost component without changing its stable ID.
+   * Pass unit: undefined to remove its optional unit label.
+   */
+  updateCostComponent(id: string, patch: ProductCostComponentUpdate): this {
+    if (typeof id !== "string" || id.trim().length === 0 || id.trim() !== id) {
+      throw new TypeError("id must be a non-empty trimmed string.");
+    }
+    if (!isPlainRecord(patch)) throw new TypeError("patch must be a plain object.");
+
+    const copiedPatch = cloneProductData(patch);
+    const patchKeys = Reflect.ownKeys(copiedPatch);
+    const allowedKeys = new Set(["name", "unitCost", "quantity", "unit"]);
+    for (const key of patchKeys) {
+      if (typeof key !== "string" || !allowedKeys.has(key)) {
+        throw new TypeError("patch contains an unsupported cost component field: " + String(key) + ".");
+      }
+      const value = (copiedPatch as Record<string, unknown>)[key];
+      if (value === undefined && key !== "unit") {
+        throw new TypeError("patch." + key + " cannot be undefined.");
+      }
+    }
+    if (patchKeys.length === 0) return this;
+
+    const components = this.metadata.costing.components;
+    const index = components.findIndex((component) => component.id === id);
+    if (index < 0) throw new RangeError("No cost component exists with ID " + id + ".");
+
+    const current = components[index];
+    if (current === undefined) throw new RangeError("No cost component exists with ID " + id + ".");
+    const updated: {
+      id: string;
+      name: string;
+      unitCost: MajikMoney;
+      quantity: number;
+      unit?: string;
+    } = {
+      id: current.id,
+      name: current.name,
+      unitCost: current.unitCost,
+      quantity: current.quantity
+    };
+
+    if (Object.prototype.hasOwnProperty.call(copiedPatch, "name")) {
+      updated.name = copiedPatch.name as string;
+    }
+    if (Object.prototype.hasOwnProperty.call(copiedPatch, "unitCost")) {
+      updated.unitCost = copiedPatch.unitCost as MajikMoney;
+    }
+    if (Object.prototype.hasOwnProperty.call(copiedPatch, "quantity")) {
+      updated.quantity = copiedPatch.quantity as number;
+    }
+    if (Object.prototype.hasOwnProperty.call(copiedPatch, "unit")) {
+      if (copiedPatch.unit === undefined) delete updated.unit;
+      else updated.unit = copiedPatch.unit;
+    }
+    if (current.unit !== undefined && !Object.prototype.hasOwnProperty.call(copiedPatch, "unit")) {
+      updated.unit = current.unit;
+    }
+
+    const nextComponents = [...components];
+    nextComponents[index] = updated;
+    return this.setCostComponents(nextComponents);
+  }
+
+  /** Remove a component by ID; a missing ID is reported instead of silently ignored. */
+  removeCostComponent(id: string): this {
+    if (typeof id !== "string" || id.trim().length === 0 || id.trim() !== id) {
+      throw new TypeError("id must be a non-empty trimmed string.");
+    }
+    const components = this.metadata.costing.components;
+    const nextComponents = components.filter((component) => component.id !== id);
+    if (nextComponents.length === components.length) {
+      throw new RangeError("No cost component exists with ID " + id + ".");
+    }
+    return this.setCostComponents(nextComponents);
+  }
+
+  /** Replace the complete cost component collection atomically. */
+  setCostComponents(components: readonly ProductCostComponent[]): this {
+    const copied = cloneProductData(components);
+    return this.setCosting({ components: copied });
   }
 
   /** Replace the typed JSON attribute object with a detached safe projection. */

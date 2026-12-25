@@ -9,7 +9,8 @@ MajikProduct models one independently sellable product or offer per record. It p
 The legacy 1.x implementation is unsupported and has been removed. The V2 rewrite is being delivered in roadmap phases with no backwards-compatibility layer.
 
 - Phase 0 (package and architecture foundation) is merged.
-- Phase 1 (typed product model, factory, MajikSKU integration, capability registry, and composed validation) is implemented in the current pull request.
+- Phase 1 (typed product model, factory, MajikSKU integration, capability registry, and composed validation) is merged.
+- Phase 2 (quantity pricing, cost aggregation, and derived unit profitability) is implemented in the current consolidated pull request.
 - Pricing/costing operations, inventory transitions, planning operations, financial projections, and the product JSON protocol remain later phases.
 - The V2 package has not been published. Install it only after the 2.0.0 release is announced.
 
@@ -60,6 +61,45 @@ The factory retains the caller-supplied identifier and does not generate IDs. It
 
 `createProduct` is an alias of `createMajikProduct`.
 
+## Phase 2 pricing and costing
+
+Pricing tiers are normalized into ascending minimum-quantity order. For an order-line quantity, the selected unit price is the highest tier whose threshold is less than or equal to that quantity; otherwise the base price applies. Quote quantities must be positive safe integers. Tier amounts remain \`MajikMoney\` values in the product's base currency.
+
+Cost components retain caller-supplied IDs and provide a \`MajikMoney\` unit cost plus a positive finite multiplier quantity. Component totals and aggregate unit cost are derived on demand with \`MajikMoney.multiply()\` and \`MajikMoney.add()\`; no subtotal is stored.
+
+\`\`\`ts
+const product = createMajikProduct({
+  id: assertProductId("product-backpack-black-20l"),
+  name: "Everyday Backpack",
+  category: "Accessories",
+  type: ProductType.PHYSICAL,
+  price: MajikMoney.fromMajor(2500, "PHP")
+});
+
+product
+  .setPricing({
+    basePrice: MajikMoney.fromMajor(2500, "PHP"),
+    tiers: [
+      { minimumQuantity: 10, unitPrice: MajikMoney.fromMajor(2200, "PHP") },
+      { minimumQuantity: 5, unitPrice: MajikMoney.fromMajor(2350, "PHP") }
+    ]
+  })
+  .addCostComponent({
+    id: "materials",
+    name: "Materials",
+    unitCost: MajikMoney.fromMajor(500, "PHP"),
+    quantity: 1
+  });
+
+const quotedUnitPrice = product.getUnitPrice(7);
+const unitCost = product.unitCost;
+const unitProfit = product.unitProfit;
+const grossMargin = product.grossMargin; // decimal ratio, e.g. 0.4
+const markupRatio = product.markupRatio; // decimal ratio, e.g. 1.0
+\`\`\`
+
+Tier arrays are sorted when accepted; duplicate thresholds are rejected. Cost component IDs are unique and stable. Missing component/tier removals are reported, invalid replacements are atomic, and derived metrics always reflect the current configuration. Gross margin and markup are ratios, not percentages multiplied by 100.
+
 ## Phase 1 product state
 
 The Phase 1 contracts define:
@@ -71,7 +111,7 @@ The Phase 1 contracts define:
 - **Attributes:** typed, bounded JSON-compatible data.
 - **Settings:** the built-in draft/active/archived/discontinued lifecycle and private/public/unlisted visibility values.
 
-Phase 1 defines and validates these structures and provides atomic replacement methods. It does not yet implement price-tier selection, unit-cost arithmetic, reservation/fulfilment transitions, planning lookup operations, or financial projections.
+Phase 1 defines and validates these structures and provides atomic replacement methods. Phase 2 adds normalized quantity-tier selection, component line-cost aggregation, and on-demand unit profitability metrics. Reservation/fulfilment transitions, planning lookup operations, and financial projections remain later phases.
 
 ## Versioning and serialization
 

@@ -35,6 +35,14 @@ export interface ProductCostComponent {
   readonly unit?: string;
 }
 
+/** Fields that may change on an existing component; its caller-owned ID is stable. */
+export type ProductCostComponentUpdate = Partial<
+  Pick<ProductCostComponent, "name" | "unitCost" | "quantity" | "unit">
+> & {
+  /** Explicit undefined removes the optional unit label. */
+  readonly unit?: string | undefined;
+};
+
 /** Cost configuration owned by a product. */
 export interface ProductCosting {
   readonly components: readonly ProductCostComponent[];

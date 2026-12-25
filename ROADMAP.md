@@ -1,6 +1,6 @@
 # MajikProduct — Roadmap
 
-**Current state:** Phase 0 is merged. Phase 1 implementation is present in the current consolidated pull request; its exit checks remain pending verification against installed dependencies.
+**Current state:** Phases 0 and 1 are merged. Phase 2 pricing and costing is implemented in the current consolidated pull request; its exit checks remain pending verification against installed dependencies.
 
 This roadmap tracks the V2 rewrite. It is organized by independently reviewable capabilities rather than legacy file boundaries.
 
@@ -34,16 +34,17 @@ This roadmap tracks the V2 rewrite. It is organized by independently reviewable 
 
 ## Phase 2 — Pricing and costing
 
-**Outcome:** Currency-safe product pricing and unit cost calculations.
+**Outcome:** Currency-safe product pricing and derived unit cost/profit calculations.
 
-- [ ] Implement base price and compare-at price.
-- [ ] Implement normalized, unique quantity price tiers.
-- [ ] Implement deterministic tier selection for order quantities.
-- [ ] Implement cost components and line cost calculations.
-- [ ] Implement unit cost, unit profit, gross margin, and markup ratios.
-- [ ] Reject mixed currency and invalid monetary/quantity inputs.
+- [x] Keep base and compare-at prices as MajikMoney.
+- [x] Normalize quantity tiers into ascending threshold order and reject duplicates.
+- [x] Resolve the highest matching tier deterministically for positive safe-integer order quantities.
+- [x] Calculate cost-component line totals from MajikMoney unit costs and positive finite quantities.
+- [x] Derive unit cost, unit profit, gross margin, and markup on demand without cached subtotals.
+- [x] Reject mixed currency and invalid monetary/quantity inputs through complete product validation.
+- [ ] Execute the Phase 2 runtime/type tests and full check sequence against the lockfile-installed dependencies.
 
-**Exit criteria:** Boundary tests prove tier selection and cost aggregation; all money arithmetic uses MajikMoney.
+**Exit criteria:** Boundary tests pass for tier selection and cost aggregation; all money arithmetic uses MajikMoney. The feature implementation is present in the current PR; test execution remains pending.
 
 ## Phase 3 — Inventory
 

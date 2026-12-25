@@ -3,6 +3,7 @@ export type {
   MajikProductInit,
   MajikProductUpdate,
   ProductCostComponent,
+  ProductCostComponentUpdate,
   ProductCosting,
   ProductInventory,
   ProductMetadata,

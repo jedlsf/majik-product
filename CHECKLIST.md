@@ -55,15 +55,16 @@ This checklist tracks the approved V2 rewrite. Do not mark work complete until t
 
 ## Pricing and costing
 
-- [ ] Base price uses MajikMoney.
-- [ ] Optional compare-at price uses MajikMoney.
-- [ ] Quantity price tiers have unique, positive integer thresholds.
-- [ ] Price tiers are normalized and selected deterministically.
-- [ ] Cost components use MajikMoney unit costs.
-- [ ] Component line cost is derived, not separately cached.
-- [ ] Unit cost, unit profit, gross margin, and markup are derived on demand.
-- [ ] Mixed currencies are rejected.
-- [ ] No money calculation uses native floating-point arithmetic.
+- [x] Base price uses MajikMoney.
+- [x] Optional compare-at price uses MajikMoney.
+- [x] Quantity price tiers have unique, positive safe-integer thresholds.
+- [x] Price tiers are normalized and selected deterministically.
+- [x] Cost components use MajikMoney unit costs.
+- [x] Component line cost is derived, not separately cached.
+- [x] Unit cost, unit profit, gross margin, and markup are derived on demand.
+- [x] Mixed currencies are rejected.
+- [x] No money calculation uses native floating-point arithmetic.
+- [ ] Phase 2 focused runtime/type tests and full npm run check have been executed against installed dependencies.
 
 ## Inventory
 
