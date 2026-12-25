@@ -101,7 +101,7 @@ function protectImmutableInstanceField(instance: object, key: string): void {
   }
   Object.defineProperty(instance, key, {
     value: descriptor.value,
-    enumerable: descriptor.enumerable,
+    enumerable: descriptor.enumerable ?? false,
     configurable: false,
     writable: false
   });
