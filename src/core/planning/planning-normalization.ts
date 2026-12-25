@@ -131,7 +131,7 @@ export function normalizeSalesForecasts(
       expectedUnits < 0 ||
       expectedUnits > MAJIK_PRODUCT_LIMITS.maximumQuantity
     ) {
-      throw new RangeError(field + ".expectedUnits must be non-negative, finite, and within the supported numeric range.");
+      throw new RangeError(field + ".expectedUnits must be a non-negative finite number within the supported numeric range.");
     }
   }
 
@@ -160,7 +160,7 @@ export function normalizeSupplyPlans(
       plannedUnits < 0 ||
       plannedUnits > MAJIK_PRODUCT_LIMITS.maximumQuantity
     ) {
-      throw new RangeError(field + ".plannedUnits must be non-negative, finite, and within the supported numeric range.");
+      throw new RangeError(field + ".plannedUnits must be a non-negative finite number within the supported numeric range.");
     }
   }
 
