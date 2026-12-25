@@ -76,7 +76,7 @@ function readRecord(
 
   let keys: PropertyKey[];
   try {
-    keys = Reflect.ownKeys(candidate);
+    keys = Reflect.ownKeys(value);
   } catch {
     fail(field, "contains unreadable properties");
   }
@@ -153,7 +153,7 @@ function readArray<TValue>(
 
   let keys: PropertyKey[];
   try {
-    keys = Reflect.ownKeys(value);
+    keys = Reflect.ownKeys(candidate);
   } catch {
     fail(field, "contains unreadable properties");
   }
