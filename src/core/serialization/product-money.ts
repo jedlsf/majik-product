@@ -54,6 +54,14 @@ export function serializeProductMoney(value: MajikMoney, field: string): MajikPr
   if (!(value instanceof MajikMoney)) {
     throw new TypeError(field + " must be a MajikMoney instance.");
   }
+  const ownKeys = Reflect.ownKeys(value);
+  if (
+    ownKeys.length !== 2 ||
+    !ownKeys.includes("amount") ||
+    !ownKeys.includes("currency")
+  ) {
+    throw new TypeError(field + " must contain only the MajikMoney amount and currency fields.");
+  }
   const amountDescriptor = Object.getOwnPropertyDescriptor(value, "amount");
   const currencyDescriptor = Object.getOwnPropertyDescriptor(value, "currency");
   if (amountDescriptor === undefined || !("value" in amountDescriptor)) {
