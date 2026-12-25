@@ -16,11 +16,12 @@ import {
   MAJIK_SKU_SECURITY_LIMITS,
   slugify
 } from "@thezelijah/majik-sku";
-import { MAJIK_PRODUCT_LIMITS, ProductType } from "./constants/product.js";
+import { MAJIK_PRODUCT_LIMITS, MAJIK_PRODUCT_SCHEMA_VERSION, ProductType } from "./constants/product.js";
 import type { ProductId } from "./types/product-id.js";
 import type { ProductAttributes } from "./types/product-attributes.js";
 import { assertProductMonth } from "./utils/months.js";
 import type { ProductMonth } from "./utils/months.js";
+import type { MajikProductJSON } from "./contracts/product-serialization.js";
 import type {
   MajikProductInit,
   MajikProductUpdate,
@@ -798,8 +799,29 @@ export class MajikProduct<
     return this.update(update);
   }
 
-  /** Expose the inherited base-envelope projection with its independent version. */
+  /** Expose the inherited MajikSKU base-envelope projection unchanged. */
   override toBaseJSON(): MajikSKUBaseJSON<ProductMetadata<TType, TAttributes>, ProductSettings, TId> {
     return super.toBaseJSON();
+  }
+
+  /**
+   * Return the MajikProduct V1 wire projection. Product and base schema versions
+   * remain independent; all nested MajikMoney values are projected to their
+   * canonical DTOs before the result is returned.
+   */
+  override toJSON(): MajikProductJSON<TType, TId, TAttributes> {
+    this.assertValid();
+    const baseProjection = createSafeProductDataProjection(
+      this.toBaseJSON(),
+      "MajikProduct JSON"
+    );
+    if (!isPlainRecord(baseProjection)) {
+      throw new TypeError("MajikProduct JSON must produce a plain object.");
+    }
+
+    return Object.freeze({
+      schemaVersion: MAJIK_PRODUCT_SCHEMA_VERSION,
+      ...baseProjection
+    }) as unknown as MajikProductJSON<TType, TId, TAttributes>;
   }
 }
