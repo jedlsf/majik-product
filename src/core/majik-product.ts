@@ -676,16 +676,15 @@ export class MajikProduct<
 
   /** Replace both monthly planning collections after chronological normalization. */
   setPlanning(planning: ProductPlanning): this {
-    const copied = cloneProductData(planning);
-    const normalized = normalizeProductPlanning(copied);
-    return this.updateMetadata({ planning: normalized } as Partial<ProductMetadata<TType, TAttributes>>);
+    const normalized = normalizeProductPlanning(planning);
+    const copied = cloneProductData(normalized);
+    return this.updateMetadata({ planning: copied } as Partial<ProductMetadata<TType, TAttributes>>);
   }
 
   /** Replace the complete sales forecast collection, preserving supply plans. */
   setSalesForecast(entries: readonly ProductSalesForecast[]): this {
     this.assertValid();
-    const copied = cloneProductData(entries);
-    const salesForecasts = normalizeSalesForecasts(copied);
+    const salesForecasts = normalizeSalesForecasts(entries);
     return this.setPlanning({
       salesForecasts,
       supplyPlans: this.metadata.planning.supplyPlans
@@ -695,7 +694,8 @@ export class MajikProduct<
   /** Insert a forecast month or replace the existing entry for that month. */
   setSalesForecastEntry(entry: ProductSalesForecast): this {
     this.assertValid();
-    const copied = cloneProductData(entry);
+    const normalizedEntry = normalizeSalesForecasts([entry])[0]!;
+    const copied = cloneProductData(normalizedEntry);
     const month = assertProductMonth(copied.month);
     const entries = this.metadata.planning.salesForecasts.filter(
       (current) => current.month !== month
@@ -716,8 +716,7 @@ export class MajikProduct<
   /** Replace the complete supply plan collection, preserving sales forecasts. */
   setSupplyPlan(entries: readonly ProductSupplyPlan[]): this {
     this.assertValid();
-    const copied = cloneProductData(entries);
-    const supplyPlans = normalizeSupplyPlans(copied);
+    const supplyPlans = normalizeSupplyPlans(entries);
     return this.setPlanning({
       salesForecasts: this.metadata.planning.salesForecasts,
       supplyPlans
@@ -727,7 +726,8 @@ export class MajikProduct<
   /** Insert a supply month or replace the existing entry for that month. */
   setSupplyPlanEntry(entry: ProductSupplyPlan): this {
     this.assertValid();
-    const copied = cloneProductData(entry);
+    const normalizedEntry = normalizeSupplyPlans([entry])[0]!;
+    const copied = cloneProductData(normalizedEntry);
     const month = assertProductMonth(copied.month);
     const entries = this.metadata.planning.supplyPlans.filter(
       (current) => current.month !== month
