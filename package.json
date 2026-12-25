@@ -29,9 +29,9 @@
   "files": [
     "dist",
     "README.md",
-    "MASTERPLAN.md",
-    "ROADMAP.md",
-    "CHECKLIST.md",
+    "API_REFERENCE.md",
+    "INSTALLATION_GUIDE.md",
+    "CONTRIBUTING.md",
     "LICENSE",
     "SECURITY.md",
     "RELEASE_NOTES.md",

@@ -207,11 +207,17 @@ export class MajikProduct<
   TAttributes extends ProductAttributes = ProductAttributes,
   TCapability extends MajikSKUCapability = MajikSKUCapability
 > extends MajikSKU<ProductMetadata<TType, TAttributes>, ProductSettings, TId> {
+  /** Runtime discriminator identifying this instance as a MajikProduct. */
   override readonly __type = "MajikProduct";
 
   /** Runtime-only capabilities; they are intentionally not part of product JSON. */
   readonly capabilities!: MajikSKUCapabilityRegistry<TCapability>;
 
+  /**
+   * Create a product from fully specified domain metadata and settings.
+   * @param init Caller-supplied product identity, metadata, settings, and optional capabilities.
+   * @throws TypeError when the initialization graph or product state is invalid or unsafe.
+   */
   constructor(init: ProductInit<TType, TId, TAttributes, TCapability>) {
     super(createMajikSKUCompatibleInit(init));
     const initialMetadata = cloneProductData(

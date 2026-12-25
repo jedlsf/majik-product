@@ -186,9 +186,15 @@ try {
   const expectedFiles = [
     "package.json",
     "README.md",
+    "API_REFERENCE.md",
+    "INSTALLATION_GUIDE.md",
+    "CONTRIBUTING.md",
     "LICENSE",
     "SECURITY.md",
     "RELEASE_NOTES.md",
+    "docs/README.md",
+    "docs/ARCHITECTURE.md",
+    "docs/PROTOCOL.md",
     ...requiredBuildFiles
   ];
   for (const expectedFile of expectedFiles) {

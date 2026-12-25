@@ -24,35 +24,43 @@ export interface MajikProductMoneyJSON extends MajikMoneyJSON {
   readonly currency: string;
 }
 
+/** Wire representation of a quantity tier with its price encoded as a Money DTO. */
 export interface ProductPriceTierJSON extends Omit<ProductPriceTier, "unitPrice"> {
   readonly unitPrice: MajikProductMoneyJSON;
 }
 
+/** Wire representation of product pricing with Money DTO values. */
 export interface ProductPricingJSON extends Omit<ProductPricing, "basePrice" | "compareAtPrice" | "tiers"> {
   readonly basePrice: MajikProductMoneyJSON;
   readonly compareAtPrice?: MajikProductMoneyJSON;
   readonly tiers?: readonly ProductPriceTierJSON[];
 }
 
+/** Wire representation of one cost component with a serialized Money value. */
 export interface ProductCostComponentJSON extends Omit<ProductCostComponent, "unitCost"> {
   readonly unitCost: MajikProductMoneyJSON;
 }
 
+/** Wire representation of the product cost-component collection. */
 export interface ProductCostingJSON extends Omit<ProductCosting, "components"> {
   readonly components: readonly ProductCostComponentJSON[];
 }
 
+/** Wire representation of one monthly forecast with an optional Money DTO price. */
 export interface ProductSalesForecastJSON extends Omit<ProductSalesForecast, "averageSellingPrice"> {
   readonly averageSellingPrice?: MajikProductMoneyJSON;
 }
 
+/** Wire representation of one monthly planned supply quantity. */
 export interface ProductSupplyPlanJSON extends ProductSupplyPlan {}
 
+/** Wire representation of the separate monthly forecast and supply collections. */
 export interface ProductPlanningJSON extends Omit<ProductPlanning, "salesForecasts" | "supplyPlans"> {
   readonly salesForecasts: readonly ProductSalesForecastJSON[];
   readonly supplyPlans: readonly ProductSupplyPlanJSON[];
 }
 
+/** Readonly product metadata DTO used inside the V1 JSON envelope. */
 export interface ProductMetadataJSON<
   TType extends string = ProductType,
   TAttributes extends ProductAttributes = ProductAttributes

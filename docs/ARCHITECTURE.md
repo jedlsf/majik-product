@@ -1,171 +1,125 @@
 # MajikProduct Architecture
 
-## Architectural overview
+## Overview
 
-MajikProduct is a domain extension of MajikSKU. The dependency direction is:
+MajikProduct is a product-domain extension of MajikSKU. It uses MajikSKU for shared SKU identity and catalog metadata, and MajikMoney for monetary values and arithmetic.
 
-```text
-Consumer application
-       │
-       ▼
-MajikProduct public facade
-       │
-       ▼
-MajikProduct domain model
-       │
-       ├── MajikSKU: identity, common metadata, lifecycle, validation, base JSON
-       ├── MajikMoney: currency-aware amounts and exact money operations
-       └── Product modules
-             ├── Pricing
-             ├── Costing
-             ├── Inventory
-             ├── Planning
-             ├── Finance
-             └── Product protocol / serialization
-```
+~~~text
+Application
+  |
+  +-- MajikProduct
+  |     +-- Product identity and metadata
+  |     +-- Pricing and quantity tiers
+  |     +-- Cost components and unit profitability
+  |     +-- Tracked or untracked inventory
+  |     +-- Monthly forecasts and supply plans
+  |     +-- Product-level financial estimates
+  |     +-- Product JSON serialization and parsing
+  |
+  +-- MajikSKU: shared SKU model, lifecycle, validation, base envelope
+  |
+  +-- MajikMoney: currency-aware values and arithmetic
+~~~
 
-The product layer must not fork or copy the common SKU or money implementations.
+The product layer extends these dependencies; it does not duplicate their core responsibilities.
 
 ## Product identity
 
-One MajikProduct is one independently sellable SKU or offer. Related offerings may share a familyId. The family identifier is grouping metadata, not a parent object. Product IDs are supplied by the caller, consistent with MajikSKU's ownership rule.
+One MajikProduct instance represents one independently sellable product or offer. A different size, colour, edition, subscription plan, or ticket tier that has its own commercial state should be represented by another product record.
 
-## Module ownership
+The optional familyId groups related product records for application-level catalog presentation. It is not a parent product, embedded variant collection, or shared-state mechanism.
 
-| Module | Owns | Must not own |
-| --- | --- | --- |
-| core/majik-product.ts | MajikSKU subclass, public getters, composition, cohesive public methods | Duplicated SKU identity/lifecycle logic |
-| core/factory/ | Compact input normalization and defaults | Domain calculations |
-| core/contracts/ | Product metadata, settings, input, update, DTO and result contracts | Runtime side effects |
-| core/constants/ | Product type/status/visibility, protocol version, domain limits | Per-call mutable state |
-| core/pricing/ | Price validation, tier normalization, price selection | Money representation |
-| core/costing/ | Cost component validation and unit-cost aggregation | Cached totals |
-| core/inventory/ | Inventory invariants and pure state transitions | Warehouse or order ledger |
-| core/planning/ | Month keys, sales forecasts, supply plans | Actual stock or sales events |
-| core/finance/ | Pure product-level derived calculations and monthly projections | Accounting entries or tax rules |
-| core/validation/ | Product-specific validation and stable issue codes | Common SKU validation |
-| core/serialization/ | Money DTO projection and reconstruction | Implicit schema migrations |
-| core/protocol/ | Supported product schema version and parser dispatch | MajikSKU base version ownership |
-| core/capabilities/ | Product capability aliases and registry composition | Serializing live runtime capability objects |
-| core/utils/ | Shared product helpers with supported public utility barrel | Unrelated domain-specific business behavior |
+Product IDs are supplied by the consuming application. MajikProduct validates the supplied identifier but does not generate or finalize IDs.
 
-## Source structure
+## Module responsibilities
 
-```text
-src/
-├── index.ts
-├── majik-product.ts
-└── core/
-    ├── majik-product.ts
-    ├── factory/
-    │   └── create-majik-product.ts
-    ├── capabilities/
-    │   └── index.ts
-    ├── contracts/
-    ├── constants/
-    ├── types/
-    ├── validation/
-    ├── pricing/
-    ├── costing/
-    ├── inventory/
-    ├── planning/
-    ├── finance/
-    ├── protocol/
-    ├── serialization/
-    └── utils/
-        └── index.ts
+| Module | Responsibility |
+| --- | --- |
+| core/majik-product.ts | MajikSKU subclass, product properties, cohesive product operations. |
+| core/factory/ | Factory input normalization and conservative defaults. |
+| core/contracts/ | Product domain inputs, metadata, settings, results, and wire DTOs. |
+| core/constants/ | Product classifications, lifecycle/visibility values, schema version, and limits. |
+| core/types/ | Branded product identifiers and typed JSON-compatible attributes. |
+| core/pricing/ | Price-tier normalization and order-line price selection. |
+| core/costing/ | MajikMoney component totals and derived unit profitability. |
+| core/inventory/ | Aggregate inventory invariants and validated transitions. |
+| core/planning/ | Monthly forecast and supply-plan normalization. |
+| core/finance/ | On-demand monthly product-level calculations. |
+| core/validation/ | Product-specific validation and stable issue codes. |
+| core/serialization/ | Explicit Money DTO projection and reconstruction. |
+| core/protocol/ | Product V1 parser and serialization helpers. |
+| core/capabilities/ | Composition of MajikSKU's runtime capability registry. |
+| core/utils/ | Public month and safe-quantity helpers. |
 
-tests/
-├── unit/core/
-│   ├── pricing/
-│   ├── costing/
-│   ├── inventory/
-│   ├── planning/
-│   ├── finance/
-│   ├── protocol/
-│   ├── serialization/
-│   └── majik-product.test.ts
-└── types/
-```
+## Dependency boundaries
 
-## MajikSKU integration
+MajikProduct extends MajikSKU and reuses its shared identity, name, slug, category, description, SKU code, photos, timestamps, lifecycle, visibility, restriction controls, validation result, and base JSON projection.
 
-MajikProduct<TType, TId, TAttributes, TCapability> extends MajikSKU<ProductMetadata<TType, TAttributes>, ProductSettings, TId>.
+The model overrides the update boundary because MajikSKU's generic JSON-data validation cannot inspect live MajikMoney Decimal internals. Product updates create a bounded, Money-aware candidate data projection, validate the complete next state, and restore the previous state if validation fails. A rejected update must not advance the update timestamp.
 
-It inherits common name/slug/category/description/sku/photos/timestamps, typed settings, status, visibility, restriction controls, base validation, and base JSON envelope behavior. MajikProduct keeps the MajikSKU shallow-update contract (shallow merge, validation, timestamp update, and rollback) in a product-owned override because MajikSKU's generic safe-data walker is JSON-only and cannot traverse MajikMoney's internal Decimal object.
+MajikMoney is the only money representation used in product pricing, costing, forecasts, and financial adjustments. Values inside one product configuration must use the base-price currency. No foreign-exchange conversion is implicit.
 
-The constructor passes MajikSKU a bounded, safe projection of product metadata in which each MajikMoney is represented by its Money DTO, then restores detached live metadata containing the original MajikMoney instances. Product validation temporarily projects metadata for the inherited base validation and combines that result with product-owned validation using MajikSKUValidationResult.combine(). It must not call product validation from the base constructor.
+## Product state
 
-The product capability registry is composed from MajikSKU's public MajikSKUCapabilityRegistry. It supports optional application extensions. Built-in product modules remain explicit typed properties and methods; capabilities do not replace pricing, costing, inventory, or planning contracts. Runtime capability instances are not serialized as part of the product protocol.
+Product metadata adds optional family grouping and typed JSON-compatible attributes to MajikSKU's shared metadata. Product-owned state is divided into four separate groups:
 
-## Metadata and mutation
+- Pricing stores base price, optional compare-at price, and optional quantity-based tiers.
+- Costing stores caller-identified components. Component totals and unit costs are derived, not stored.
+- Inventory is explicitly tracked or untracked. Tracked state stores aggregate on-hand and reserved quantities with a backorder policy.
+- Planning stores separate monthly sales forecasts and supply plans.
 
-Product metadata extends MajikSKUBaseMetadata<TType> with optional familyId, typed bounded JSON attributes (defaulting to an empty object through the factory), and required product pricing, costing, inventory, and planning objects. The typed contracts establish these structures; Phase 2 implements pricing and costing, Phase 3 implements aggregate inventory transitions, Phase 4 implements monthly planning operations, and Phase 5 adds derived financial projections without storing finance state in metadata.
+The separation is intentional. A forecast is not actual sales; a supply plan is not stock; a stock count is not an order reservation ledger.
 
-Mutations replace the affected nested structure after validating a candidate next state. Do not mutate live arrays or nested records directly. Product updates remain shallow like MajikSKU updates, but use the MajikMoney-aware bounded projection before validating and committing the candidate state; failed updates restore the previous references and do not advance last_update.
+## Pricing and costing
 
-## Phase 1 implementation boundary
+Accepted tier collections are normalized in ascending minimum-quantity order. An order-line quote selects the highest threshold not greater than the requested positive safe-integer quantity. If no tier matches, the base price applies.
 
-Phase 1 provides the typed product model, caller-owned branded ID helper, built-in classification/settings constants, factory defaults, MajikSKU capability-registry composition, product-owned validation, and atomic replacement methods for product substructures.
+A cost component contains a stable caller-supplied ID, name, MajikMoney unit cost, quantity multiplier, and optional unit label. The per-product component amount is calculated with MajikMoney multiplication. Unit cost is the sum of component amounts. Unit profit, gross margin, and markup are calculated on demand.
 
-The product contracts distinguish pricing tiers from monthly blended selling prices, costing inputs from derived unit costs, tracked/untracked inventory policy from stock movements, and sales forecasts from planned supply. The product schema version is independent of the MajikSKU base version. Phase 6 supplies the product V1 Money-aware DTO, explicit serializer/reconstructor, and strict parser without changing MajikSKU's base envelope.
+Gross margin and markup are decimal ratios. For example, 0.25 means 25 percent. These ratios are not percentages multiplied by 100.
 
-## Monetary policy
+## Inventory
 
-A product has one base-price currency. All prices, compare-at values, price tiers, cost components, and monthly adjustment values must match it. There is no implicit FX conversion.
+Untracked inventory indicates that a finite stock count does not apply. It reports availableQuantity as null, backorderedQuantity as zero, and isOutOfStock as false.
 
-MajikMoney values are immutable. Calculators return new MajikMoney values. Money arithmetic is never performed using native floating-point arithmetic.
+Tracked inventory reports available quantity as max(0, onHand - reserved). When backorders are allowed, backordered quantity is max(0, reserved - onHand), subject to the optional backorder limit.
 
-## Pricing and costing implementation
+Stock adjustment uses a signed, non-zero safe integer. Reservation, release, and fulfilment require positive safe integers. Fulfilment reduces both on-hand and reserved quantities. A failed transition does not commit a partial state change.
 
-The pricing module normalizes accepted tier arrays into ascending threshold order and selects the greatest threshold less than or equal to a positive safe-integer order-line quantity. Base price is the fallback. Duplicate thresholds are rejected before the replacement is committed.
+These operations update aggregate counters only. The consuming application owns order-level reservations, transaction IDs, idempotency, persistence, concurrency control, warehouse allocation, and multi-location stock.
 
-The costing module derives each component line total by multiplying its MajikMoney unit cost by its positive finite quantity through MajikMoney. Unit cost is the sum of those line totals. Unit profit, gross margin, and markup are derived on demand; no line subtotals or financial ratios are cached in metadata. Gross margin and markup are decimal ratios (for example, 0.25 represents 25%).
+## Forecasts, supply plans, and estimates
 
-Product-level methods replace the relevant pricing or costing substructure through the Money-aware update boundary. Failed changes leave the previous metadata and update timestamp intact. The pricing and costing modules do not own order totals, tax, discounts, accounting recognition, or inventory operations.
+Sales forecasts and supply plans use canonical YYYY-MM months, are unique within their own collection, and are kept in ascending chronological order. Updating one collection does not alter the other.
 
-## Inventory semantics
+Forecast expectedUnits and planned supply quantities may be fractional because they are modelling inputs. Inventory stock counts and stock transitions remain safe integers.
 
-Tracked inventory uses onHand, reserved, allowBackorder, and optional backorderLimit. Untracked inventory is explicitly discriminated. For untracked products, availableQuantity is null, backorderedQuantity is zero, and isOutOfStock is false. For tracked products, availableQuantity is max(0, onHand - reserved), backorderedQuantity is max(0, reserved - onHand) when backorders are enabled, and isOutOfStock is true when no units are available.
+MajikProduct does not generate forecasts. The application or another forecasting system supplies expected quantities. The SDK validates and stores those inputs.
 
-Stock adjustments accept a non-zero signed safe integer and cannot underflow or exceed the safe-integer boundary. Reservation, release, and fulfilment quantities are positive safe integers. A reservation may exceed on-hand stock only when backorders are enabled and the resulting backorder remains within the optional limit. Releasing reservations reduces only reserved units. Fulfilment reduces both on-hand and reserved units and cannot exceed either count. A backordered reservation therefore cannot be fulfilled until stock is replenished.
+Monthly financial projections are recalculated on demand from one month's forecast, the current unit cost, and explicit monetary adjustments. The averageSellingPrice in the forecast is a blended month-level price; if absent, the base price applies. Quantity tiers are not applied to the month's aggregate forecast volume.
 
-Each operation derives a detached next inventory object and sends it through the normal product update boundary. Invalid candidates never replace current metadata or advance the update timestamp. Untracked inventory rejects stock operations rather than treating them as no-ops. These operations update aggregate counters only; the integrating application owns transaction identity, persistence, order-level idempotency, warehouse allocation, and multi-location coordination.
+The result is an estimate, not a recorded sale, cash receipt, inventory movement, tax calculation, ledger entry, financial statement, or company-wide cash runway.
 
-## Planning semantics
+## Mutation and validation
 
-A sales forecast estimates expected demand. A supply plan estimates expected supply or production. Inventory represents current stock policy and counts. These values have separate interfaces, update methods, validation, and tests; updating a forecast does not alter a supply plan or inventory.
+Mutating methods prepare a detached candidate value, normalize it where needed, validate the whole candidate product, and then commit it. Methods that replace nested values replace the affected substructure; they do not recursively merge arbitrary object graphs.
 
-Both planning collections use canonical branded YYYY-MM month values, have one entry per month, and are normalized in ascending chronological order. Replacement methods affect only the selected collection; per-month entry methods upsert the matching month; lookups return detached entries or undefined. Empty replacements clear the selected collection.
+Applications should use the supported methods rather than editing metadata arrays and nested objects directly. Call assertValid() at trust boundaries before using externally supplied or restored product data.
 
-Forecast expectedUnits and supply plannedUnits must be finite and non-negative but may be fractional for modelling. Tracked inventory quantities and stock transitions remain safe integers. The optional forecast averageSellingPrice is a blended monthly price in the product's base currency, not an order-line quantity-tier quote. Collection limits and currency validation are enforced before the candidate planning state is committed.
+## Serialization and protocol
 
-## Financial semantics
+MajikProduct owns schemaVersion. MajikSKU owns baseSchemaVersion. The V1 product envelope includes both values and verifies them independently.
 
-Financial values are derived on demand from product pricing, costs, and one month's sales forecast. No projection, subtotal, margin, or net result is cached in metadata. The public unit profit and gross margin calculators use MajikMoney; the class also exposes unitCost, unitProfit, grossMargin, and markupRatio as derived values.
+Live MajikMoney fields are projected to canonical Money DTOs. The parser accepts JSON text or a plain data object, checks the exact known field sets, reconstructs Money fields through MajikMoney, and validates the resulting product.
 
-A monthly projection multiplies forecast expectedUnits by the forecast's blended averageSellingPrice, falling back to the product base price. It never applies order-quantity price tiers to the month's aggregate volume. Projected COGS multiplies the current unit cost by forecast expected units through MajikMoney. Gross revenue is before adjustments; discounts, returns, and allowances reduce net revenue; gross profit is net revenue less projected COGS; operating expenses and explicit tax amounts are then deducted to produce net profit. Gross margin is a decimal ratio of gross profit to net revenue, or zero when net revenue is zero.
-
-All adjustments are explicit non-negative MajikMoney amounts in the product base currency. Tax amounts are supplied by the consuming application; MajikProduct does not calculate tax rates or apply tax recognition/compliance rules. Adjustments are scenario inputs, not persisted product state.
-
-Supply coverage is kept separate from the financial totals. When a supply plan exists, supplyGapUnits is max(0, expectedUnits - plannedUnits). When no supply plan exists, plannedUnits and supplyGapUnits are null to distinguish missing planning information from zero planned supply.
-
-Monthly results carry kind: "estimate". These projections are not recorded sales, stock movements, tax calculations, cash receipts, ledger entries, financial statements, or actual accounting results.
-
-## Protocol and serialization boundaries
-
-MajikProduct owns `schemaVersion`; MajikSKU owns `baseSchemaVersion`. MajikProduct overrides `toJSON()` to produce the V1 product envelope while preserving the inherited base fields. It explicitly projects only known product Money fields through `serialization/product-money.ts` and builds metadata DTOs through `serialization/product-metadata.ts`. The final DTO is checked through the MajikSKU-compatible bounded safe-data boundary; inherited `serialize()` then emits the JSON text.
-
-The V1 parser lives under `protocol/`. It validates the input graph without executing getters, enforces exact known record keys and dense bounded arrays, verifies the two independent schema versions, reconstructs each allowed Money DTO through MajikMoney, creates a MajikProduct, and runs full inherited/product validation. It does not recursively coerce arbitrary objects into Money values.
-
-The product interchange format excludes runtime capability objects and derived finance projections. Unsupported future/base versions and the legacy 1.x shape are rejected. Product metadata attributes are bounded JSON data; the reserved `toJSON` key is disallowed because the shared safe JSON serializer intentionally omits it.
+Runtime capability instances and derived financial projections are not serialized. See [Protocol V1](./PROTOCOL.md) for the wire contract.
 
 ## Public imports
 
-Consumers import only:
+Use only the supported package entry points:
 
 - @thezelijah/majik-product
 - @thezelijah/majik-product/majik-product
 - @thezelijah/majik-product/utils
 
-The package ./utils mapping points at dist/core/utils/index.js and its declaration. Internal source folders are not contractual import paths.
+Internal src/core paths are not part of the public import contract.
