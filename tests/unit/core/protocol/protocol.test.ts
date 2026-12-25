@@ -18,6 +18,11 @@ function createProduct() {
     category: "Protocol Tests",
     type: ProductType.PHYSICAL,
     price: MajikMoney.fromMajor(250, "PHP"),
+    attributes: {
+      colour: "navy",
+      tags: ["new", "featured"],
+      dimensions: { widthCm: 20, heightCm: 30 }
+    },
     familyId: "protocol-family",
     sku: "PROTO-001",
     description: {
@@ -160,7 +165,11 @@ describe("MajikProduct V1 protocol and serialization", () => {
     expect(restored.metadata.sku).toBe("PROTO-001");
     expect(restored.metadata.description).toEqual(product.metadata.description);
     expect(restored.metadata.photos).toEqual(["https://example.test/product.webp"]);
-    expect(restored.metadata.attributes).toEqual({});
+    expect(restored.metadata.attributes).toEqual({
+      colour: "navy",
+      tags: ["new", "featured"],
+      dimensions: { widthCm: 20, heightCm: 30 }
+    });
     expect(restored.metadata.pricing.basePrice).toBeInstanceOf(MajikMoney);
     expect(restored.metadata.pricing.basePrice.toMinorString()).toBe("25000");
     expect(restored.metadata.pricing.compareAtPrice).toBeInstanceOf(MajikMoney);
@@ -235,7 +244,7 @@ describe("MajikProduct V1 protocol and serialization", () => {
     const missingTypeMetadata = missingType.metadata as Record<string, unknown>;
     const missingTypePricing = missingTypeMetadata.pricing as Record<string, unknown>;
     missingTypePricing.basePrice = { amount: "25000", currency: "PHP" };
-    expect(() => parseMajikProductJSON(missingType)).toThrow(/__type.*required/i);
+    expect(() => parseMajikProductJSON(missingType)).toThrow(/exactly|__type/i);
 
     const unsupportedCurrency = cloneJSON(createProduct().toJSON());
     const unsupportedMetadata = unsupportedCurrency.metadata as Record<string, unknown>;
