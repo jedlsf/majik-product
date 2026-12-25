@@ -63,19 +63,19 @@ export interface TrackedProductInventory {
   readonly backorderLimit?: number;
 }
 
-/** Discriminated inventory policy; actual stock movements are implemented later. */
+/** Discriminated inventory policy; aggregate stock transitions are exposed by MajikProduct. */
 export type ProductInventory =
   | UntrackedProductInventory
   | TrackedProductInventory;
 
-/** Monthly expected sales; optional price is a blended selling price, not a tier quote. */
+/** Monthly expected sales; quantities may be fractional and price is blended, not a tier quote. */
 export interface ProductSalesForecast {
   readonly month: ProductMonth;
   readonly expectedUnits: number;
   readonly averageSellingPrice?: MajikMoney;
 }
 
-/** Monthly planned supply or production capacity. */
+/** Monthly planned supply or production capacity; quantities may be fractional. */
 export interface ProductSupplyPlan {
   readonly month: ProductMonth;
   readonly plannedUnits: number;
