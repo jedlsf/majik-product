@@ -86,9 +86,11 @@ describe("MajikProduct costing operations", () => {
     const previousCosting = product.metadata.costing;
     const previousTimestamp = product.last_update;
 
-    expect(() => product.setCostComponents([
-      component("materials", 500, Number.NaN)
-    ])).toThrow();
+    for (const quantity of [0, -1, Number.NaN, Number.POSITIVE_INFINITY]) {
+      expect(() => product.setCostComponents([
+        component("materials", 500, quantity)
+      ])).toThrow();
+    }
     expect(() => product.setCostComponents([{
       id: "usd-cost",
       name: "USD cost",
@@ -140,11 +142,16 @@ describe("MajikProduct costing operations", () => {
       id: "replacement"
     } as never)).toThrow(/unsupported cost component field/);
 
-    expect(() => product.updateCostComponent("materials", {
-      get name() {
-        throw new Error("getter must not run");
+    let getterCalls = 0;
+    const accessorPatch = Object.defineProperty({}, "name", {
+      enumerable: true,
+      get() {
+        getterCalls += 1;
+        return "must not be read";
       }
-    } as never)).toThrow();
+    });
+    expect(() => product.updateCostComponent("materials", accessorPatch as never)).toThrow();
+    expect(getterCalls).toBe(0);
     expect(product.metadata.costing).toBe(before);
   });
 });

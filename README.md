@@ -68,6 +68,13 @@ Pricing tiers are normalized into ascending minimum-quantity order. For an order
 Cost components retain caller-supplied IDs and provide a `MajikMoney` unit cost plus a positive finite multiplier quantity. Component totals and aggregate unit cost are derived on demand with `MajikMoney.multiply()` and `MajikMoney.add()`; no subtotal is stored.
 
 ```ts
+import { MajikMoney } from "@thezelijah/majik-money";
+import {
+  assertProductId,
+  createMajikProduct,
+  ProductType
+} from "@thezelijah/majik-product";
+
 const product = createMajikProduct({
   id: assertProductId("product-backpack-black-20l"),
   name: "Everyday Backpack",

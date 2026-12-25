@@ -131,12 +131,12 @@
 - unitCost, unitProfit, grossMargin, and markupRatio are derived getters.
 - addCostComponent(input), updateCostComponent(id, patch), removeCostComponent(id), and setCostComponents(components) are chainable methods.
 
-- [ ] Step 1: Test base fallback, exact threshold, between thresholds, highest matching threshold, duplicate rejection, unsorted normalization, and invalid quote quantity.
-- [ ] Step 2: Test empty costs, aggregation, quantity multiplication, duplicate IDs, zero/negative/NaN quantities, zero-cost markup, and currency mismatch.
-- [ ] Step 3: Run focused tests and confirm failure.
-- [ ] Step 4: Implement pure MajikMoney calculators and mutation methods that replace validated pricing/costing substructures.
-- [ ] Step 5: Verify no money arithmetic uses native numbers and every monetary value matches base currency.
-- [ ] Step 6: Run focused tests and typecheck, then commit pricing and costing.
+- [x] Step 1: Add tests for base fallback, exact/between/highest matching thresholds, duplicate rejection, unsorted normalization, and invalid quote quantities.
+- [x] Step 2: Add tests for empty costs, aggregation, quantity multiplication, duplicate IDs, zero/negative/NaN/infinite quantities, zero-cost ratios, and currency mismatch.
+- [ ] Step 3: Execute the focused tests and confirm expected failures before implementation.
+- [x] Step 4: Implement MajikMoney calculators and atomic pricing/costing mutation methods.
+- [x] Step 5: Review the implementation to keep money arithmetic inside MajikMoney and enforce base-currency consistency.
+- [ ] Step 6: Run focused tests and typecheck against installed dependencies.
 
 ## Task 5: Implement inventory state and transitions
 
