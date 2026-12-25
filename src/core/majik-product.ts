@@ -450,19 +450,42 @@ export class MajikProduct<
     }
     if (!isPlainRecord(patch)) throw new TypeError("patch must be a plain object.");
 
-    const copiedPatch = cloneProductData(patch);
-    const patchKeys = Reflect.ownKeys(copiedPatch);
+    let inputKeys: PropertyKey[];
+    try {
+      inputKeys = Reflect.ownKeys(patch);
+    } catch {
+      throw new TypeError("patch contains unreadable properties.");
+    }
     const allowedKeys = new Set(["name", "unitCost", "quantity", "unit"]);
-    for (const key of patchKeys) {
+    const patchSnapshot: Record<string, unknown> = {};
+    let clearUnit = false;
+    for (const key of inputKeys) {
       if (typeof key !== "string" || !allowedKeys.has(key)) {
         throw new TypeError("patch contains an unsupported cost component field: " + String(key) + ".");
       }
-      const value = (copiedPatch as Record<string, unknown>)[key];
-      if (value === undefined && key !== "unit") {
+      const descriptor = Object.getOwnPropertyDescriptor(patch, key);
+      if (descriptor === undefined || !descriptor.enumerable) continue;
+      if (!("value" in descriptor)) {
+        throw new TypeError("patch." + key + " must be a data property.");
+      }
+      if (descriptor.value === undefined) {
+        if (key === "unit") {
+          clearUnit = true;
+          continue;
+        }
         throw new TypeError("patch." + key + " cannot be undefined.");
       }
+      Object.defineProperty(patchSnapshot, key, {
+        value: descriptor.value,
+        enumerable: true,
+        configurable: true,
+        writable: true
+      });
     }
-    if (patchKeys.length === 0) return this;
+
+    const copiedPatch = cloneProductData(patchSnapshot);
+    const patchKeys = Reflect.ownKeys(copiedPatch);
+    if (patchKeys.length === 0 && !clearUnit) return this;
 
     const components = this.metadata.costing.components;
     const index = components.findIndex((component) => component.id === id);
@@ -492,11 +515,11 @@ export class MajikProduct<
     if (Object.prototype.hasOwnProperty.call(copiedPatch, "quantity")) {
       updated.quantity = copiedPatch.quantity as number;
     }
-    if (Object.prototype.hasOwnProperty.call(copiedPatch, "unit")) {
-      if (copiedPatch.unit === undefined) delete updated.unit;
-      else updated.unit = copiedPatch.unit;
-    }
-    if (current.unit !== undefined && !Object.prototype.hasOwnProperty.call(copiedPatch, "unit")) {
+    if (clearUnit) {
+      delete updated.unit;
+    } else if (Object.prototype.hasOwnProperty.call(copiedPatch, "unit")) {
+      updated.unit = copiedPatch.unit as string;
+    } else if (current.unit !== undefined) {
       updated.unit = current.unit;
     }
 

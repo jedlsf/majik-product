@@ -63,11 +63,11 @@ The factory retains the caller-supplied identifier and does not generate IDs. It
 
 ## Phase 2 pricing and costing
 
-Pricing tiers are normalized into ascending minimum-quantity order. For an order-line quantity, the selected unit price is the highest tier whose threshold is less than or equal to that quantity; otherwise the base price applies. Quote quantities must be positive safe integers. Tier amounts remain \`MajikMoney\` values in the product's base currency.
+Pricing tiers are normalized into ascending minimum-quantity order. For an order-line quantity, the selected unit price is the highest tier whose threshold is less than or equal to that quantity; otherwise the base price applies. Quote quantities must be positive safe integers. Tier amounts remain `MajikMoney` values in the product's base currency.
 
-Cost components retain caller-supplied IDs and provide a \`MajikMoney\` unit cost plus a positive finite multiplier quantity. Component totals and aggregate unit cost are derived on demand with \`MajikMoney.multiply()\` and \`MajikMoney.add()\`; no subtotal is stored.
+Cost components retain caller-supplied IDs and provide a `MajikMoney` unit cost plus a positive finite multiplier quantity. Component totals and aggregate unit cost are derived on demand with `MajikMoney.multiply()` and `MajikMoney.add()`; no subtotal is stored.
 
-\`\`\`ts
+```ts
 const product = createMajikProduct({
   id: assertProductId("product-backpack-black-20l"),
   name: "Everyday Backpack",
@@ -96,7 +96,7 @@ const unitCost = product.unitCost;
 const unitProfit = product.unitProfit;
 const grossMargin = product.grossMargin; // decimal ratio, e.g. 0.4
 const markupRatio = product.markupRatio; // decimal ratio, e.g. 1.0
-\`\`\`
+```
 
 Tier arrays are sorted when accepted; duplicate thresholds are rejected. Cost component IDs are unique and stable. Missing component/tier removals are reported, invalid replacements are atomic, and derived metrics always reflect the current configuration. Gross margin and markup are ratios, not percentages multiplied by 100.
 

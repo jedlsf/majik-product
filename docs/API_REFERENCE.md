@@ -125,6 +125,7 @@ The factory never generates or finalizes IDs.
 
 - `ProductPricing`: `basePrice`, optional `compareAtPrice`, and optional `tiers` of positive minimum quantities and MajikMoney unit prices.
 - `ProductCosting`: cost components with caller-supplied IDs, names, MajikMoney unit costs, positive finite quantities, and optional unit labels.
+- `ProductCostComponentUpdate`: a partial component patch; the component ID is immutable and `unit: undefined` clears the optional unit label.
 - `ProductInventory`: `{ tracking: "untracked" }` or tracked state with on-hand, reserved, backorder permission, and optional limit.
 - `ProductPlanning`: separate sales forecasts and supply plans, both keyed by branded canonical `ProductMonth` values.
 - `ProductSalesForecast`: expected units and optional blended average selling price.
@@ -134,13 +135,13 @@ Phase 2 adds tier normalization and selection, cost-component CRUD, and derived 
 
 ## Phase 2 pricing and costing
 
-- \`getUnitPrice(quantity)\` requires a positive safe integer and selects the highest tier threshold not greater than the order-line quantity. It falls back to the base price.
+- `getUnitPrice(quantity)` requires a positive safe integer and selects the highest tier threshold not greater than the order-line quantity. It falls back to the base price.
 - Tier arrays are normalized to ascending order on initialization and when pricing is replaced. Duplicate thresholds are rejected.
-- \`unitCost\` sums component line totals. Each line total uses \`MajikMoney.multiply(quantity.toString())\`; aggregation uses \`MajikMoney.add()\`.
-- \`unitProfit\` is base unit price minus unit cost and can be negative.
-- \`grossMargin\` is \`(price - cost) / price\`; it returns zero when price is zero.
-- \`markupRatio\` is \`(price - cost) / cost\`; it returns zero when cost is zero.
-- Gross margin and markup are decimal ratios, not percentage values. For example, \`0.25\` represents 25%.
+- `unitCost` sums component line totals. Each line total uses `MajikMoney.multiply(quantity.toString())`; aggregation uses `MajikMoney.add()`.
+- `unitProfit` is base unit price minus unit cost and can be negative.
+- `grossMargin` is `(price - cost) / price`; it returns zero when price is zero.
+- `markupRatio` is `(price - cost) / cost`; it returns zero when cost is zero.
+- Gross margin and markup are decimal ratios, not percentage values. For example, `0.25` represents 25%.
 - Price, tier, and cost amounts must use the product base-price currency. No implicit currency conversion is performed.
 - All cost and profitability values are derived on demand; no subtotals or ratio caches are stored.
 
