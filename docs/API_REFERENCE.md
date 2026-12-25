@@ -1,6 +1,6 @@
 # MajikProduct API Reference
 
-This reference describes the merged Phase 0–5 foundation and the Phase 6 V1 product protocol implementation in the current consolidated pull request. The legacy 1.x API and serialized shape are unsupported.
+This reference describes the merged Phase 0–6 implementation. Phase 7 adds package verification and release-readiness tooling without changing the product domain or protocol. The legacy 1.x API and serialized shape are unsupported.
 
 ## Package entry points
 
@@ -95,7 +95,7 @@ Nested metadata objects are replaced rather than recursively merged. A rejected 
 
 ## Factory
 
-`createMajikProduct(input)` creates a product with caller-owned identity and conservative defaults. `createProduct(input)` is an alias.
+`createMajikProduct(input)` creates a product with caller-owned identity and conservative defaults. `createProduct(input)` is an alias. The class is also exported as `Product` from both the root and focused entry points.
 
 Required input:
 
@@ -151,6 +151,7 @@ The factory never generates or finalizes IDs.
 - `ProductSupplyPlan`: planned units for a calendar month.
 - `ProductMonthlyProjectionAdjustments`: optional non-negative MajikMoney amounts for discounts, returns, allowances, operating expenses, and taxes.
 - `ProductMonthlyProjection`: derived estimate containing monthly quantities, supply coverage, revenue, COGS, profit, margin, and adjustment totals.
+- `ProductSettingsJSON`: readonly V1 settings DTO.
 - `MajikProductJSON<TType, TId, TAttributes>`: V1 wire envelope with independent product/base schema versions and Money DTO fields.
 - `MajikProductMoneyJSON`: canonical Money DTO with `__type: "MajikMoney"`, a minor-unit integer string, and a supported currency code.
 - `ProductMetadataJSON` and nested `ProductPricingJSON`, `ProductCostingJSON`, and `ProductPlanningJSON`: typed plain-data DTO contracts for serialized product metadata.
@@ -278,3 +279,10 @@ Import from `@thezelijah/majik-product/utils` or the package root.
 No further protocol phase is included in this PR; release readiness and full package verification remain part of Phase 7.
 
 See [Architecture](./ARCHITECTURE.md), [Protocol V1 target](./PROTOCOL.md), and the [approved implementation plan](./superpowers/plans/2026-12-25-majik-product-v2-rewrite.md).
+
+
+## Package verification
+
+The supported package entry points are tested from an extracted `npm pack` tarball. `npm run test:package` verifies that each export target is included, that development-only source and test files are omitted, that root/focused/utils ESM imports work, that the protocol round-trips, and that the published declarations type-check from a consumer fixture.
+
+`npm run check:docs` validates relative Markdown links and paths within the repository. Both commands are part of `npm run check`.
