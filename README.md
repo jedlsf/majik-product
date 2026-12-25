@@ -8,9 +8,9 @@ MajikProduct models one independently sellable product or offer per record. It p
 
 The legacy 1.x implementation is unsupported and has been removed. The V2 rewrite is being delivered in roadmap phases with no backwards-compatibility layer.
 
-- Phases 0–3 (package foundation, MajikSKU integration, pricing, costing, and inventory transitions) are merged.
-- Phase 4 (sales forecast and supply planning operations) is implemented in the current consolidated pull request.
-- Financial projections and the product JSON protocol remain later phases.
+- Phases 0–4 (package foundation, MajikSKU integration, pricing, costing, inventory, and monthly planning) are merged.
+- Phase 5 (product-level financial modelling) is implemented in the current consolidated pull request.
+- The product JSON protocol remains a later phase.
 - The V2 package has not been published. Install it only after the 2.0.0 release is announced.
 
 ## One independently sellable product per record
@@ -194,6 +194,42 @@ const januarySupply = product.getSupplyPlan(assertProductMonth("2027-01"));
 ```
 
 `setSalesForecast(entries)` and `setSupplyPlan(entries)` replace their respective collections. `setSalesForecastEntry(entry)` and `setSupplyPlanEntry(entry)` insert or replace the entry for the same month. `getSalesForecast(month)` and `getSupplyPlan(month)` return detached entries or `undefined`. Invalid months, duplicate months in replacement arrays, negative/non-finite quantities, resource-limit violations, and mixed/negative blended prices are rejected atomically. Empty arrays clear a collection.
+
+## Phase 5 product-level financial modelling
+
+Monthly projections are derived from the forecast for one calendar month and the product's current cost configuration. They are never cached in product metadata and are explicitly labelled as estimates.
+
+```ts
+const month = assertProductMonth("2027-01");
+
+product.setSalesForecastEntry({
+  month,
+  expectedUnits: 100,
+  averageSellingPrice: MajikMoney.fromMajor(95, "PHP")
+});
+product.setSupplyPlanEntry({ month, plannedUnits: 80 });
+
+const january = product.getMonthlyProjection(month, {
+  discounts: MajikMoney.fromMajor(100, "PHP"),
+  returns: MajikMoney.fromMajor(50, "PHP"),
+  allowances: MajikMoney.fromMajor(25, "PHP"),
+  operatingExpenses: MajikMoney.fromMajor(500, "PHP"),
+  taxes: MajikMoney.fromMajor(250, "PHP")
+});
+
+const grossRevenue = product.getProjectedGrossRevenue(month);
+const projectedCOGS = product.getProjectedCOGS(month);
+const grossProfit = product.getProjectedGrossProfit(month);
+const expectedSupplyGap = january.supplyGapUnits; // 20
+```
+
+The effective monthly selling price is the forecast's `averageSellingPrice`, falling back to the product base price. Monthly aggregate units never trigger order-quantity price tiers. `MajikMoney` performs all money multiplication, addition, and subtraction; every adjustment must be a non-negative amount in the product base currency.
+
+Discounts, returns, and allowances reduce net revenue. Projected COGS is based on expected units and current unit cost. Gross profit is net revenue less projected COGS; operating expenses and explicit tax amounts are then deducted to derive net profit. Taxes are supplied as amounts by the consuming application: MajikProduct does not infer tax rates, recognition rules, or compliance treatment.
+
+A missing forecast produces zero expected units and zero forecast-derived monetary totals in the product currency. Supply coverage is reported separately: `plannedUnits` and `supplyGapUnits` are `null` when no supply plan exists, rather than treating missing plan data as zero capacity. When a plan exists, the gap is `max(0, expectedUnits - plannedUnits)`.
+
+Convenience methods `getProjectedGrossRevenue(month)`, `getProjectedCOGS(month)`, and `getProjectedGrossProfit(month)` return `MajikMoney`. The existing `unitProfit`, `grossMargin`, and `markupRatio` properties remain derived from the current product price and unit cost.
 
 ## Versioning and serialization
 
