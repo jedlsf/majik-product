@@ -87,6 +87,45 @@ export interface ProductPlanning {
   readonly supplyPlans: readonly ProductSupplyPlan[];
 }
 
+/** Explicit monetary scenario adjustments for one monthly projection. */
+export interface ProductMonthlyProjectionAdjustments {
+  /** Total discounts applied to the forecast month. */
+  readonly discounts?: MajikMoney;
+  /** Total modeled returns/refunds attributed to the forecast month. */
+  readonly returns?: MajikMoney;
+  /** Total commercial allowances or credits for the forecast month. */
+  readonly allowances?: MajikMoney;
+  /** Explicit operating expenses allocated to the forecast month. */
+  readonly operatingExpenses?: MajikMoney;
+  /** Explicit tax amount supplied by the consuming application; no tax rules are inferred. */
+  readonly taxes?: MajikMoney;
+}
+
+/** Derived monthly scenario output. This is an estimate, never actual accounting data. */
+export interface ProductMonthlyProjection {
+  readonly kind: "estimate";
+  readonly month: ProductMonth;
+  readonly expectedUnits: number;
+  /** Planned supply for this month, or null when no supply entry exists. */
+  readonly plannedUnits: number | null;
+  /** Positive expected demand not covered by a recorded supply plan, or null without a plan. */
+  readonly supplyGapUnits: number | null;
+  /** Effective blended/base selling price; absent when no sales forecast exists. */
+  readonly averageSellingPrice?: MajikMoney;
+  readonly grossRevenue: MajikMoney;
+  readonly discounts: MajikMoney;
+  readonly returns: MajikMoney;
+  readonly allowances: MajikMoney;
+  readonly netRevenue: MajikMoney;
+  readonly projectedCOGS: MajikMoney;
+  readonly grossProfit: MajikMoney;
+  /** Decimal ratio; 0.25 represents 25%. */
+  readonly grossMargin: number;
+  readonly operatingExpenses: MajikMoney;
+  readonly taxes: MajikMoney;
+  readonly netProfit: MajikMoney;
+}
+
 /** Product metadata layered on MajikSKU's shared catalog metadata. */
 export interface ProductMetadata<
   TType extends string = ProductType,
