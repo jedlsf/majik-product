@@ -1,5 +1,6 @@
 import { MajikMoney } from "@thezelijah/majik-money";
 import {
+  assertProductId,
   createMajikProduct,
   parseFromJSON,
   parseMajikProductJSON,
@@ -13,7 +14,7 @@ import type {
 } from "../../src/index.js";
 
 const product = createMajikProduct({
-  id: "protocol-types",
+  id: assertProductId("protocol-types"),
   name: "Protocol Types",
   category: "Tests",
   type: ProductType.PHYSICAL,
