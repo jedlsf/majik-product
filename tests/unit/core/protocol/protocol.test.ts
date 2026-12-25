@@ -3,6 +3,7 @@ import { MajikMoney } from "@thezelijah/majik-money";
 import {
   MAJIK_PRODUCT_SCHEMA_VERSION,
   createMajikProduct,
+  MajikProduct,
   parseFromJSON,
   parseMajikProductJSON,
   ProductType,
@@ -148,7 +149,7 @@ describe("MajikProduct V1 protocol and serialization", () => {
     const product = createProduct();
     const restored = parseMajikProductJSON(product.serialize());
 
-    expect(restored).toBeInstanceOf(Object);
+    expect(restored).toBeInstanceOf(MajikProduct);
     expect(restored.__type).toBe("MajikProduct");
     expect(restored.id).toBe(product.id);
     expect(restored.name).toBe(product.name);
@@ -251,6 +252,19 @@ describe("MajikProduct V1 protocol and serialization", () => {
     components[0]!.unitCost = { __type: "MajikMoney", amount: "7500", currency: "USD" };
 
     expect(() => parseMajikProductJSON(dto)).toThrow(/currency/i);
+  });
+
+  it("rejects reserved toJSON keys in JSON-compatible product attributes", () => {
+    const product = createProduct();
+    expect(() => product.setAttributes({
+      nested: { toJSON: "would be omitted by safe serialization" }
+    } as never)).toThrow(/invalid|attributes/i);
+
+    const dto = cloneJSON(createProduct().toJSON());
+    const metadata = dto.metadata as Record<string, unknown>;
+    const attributes = metadata.attributes as Record<string, unknown>;
+    attributes.toJSON = "unsupported";
+    expect(() => parseMajikProductJSON(dto)).toThrow(/toJSON/i);
   });
 
   it("rejects inconsistent duplicate base fields", () => {
