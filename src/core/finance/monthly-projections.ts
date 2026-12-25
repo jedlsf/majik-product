@@ -59,7 +59,7 @@ function assertAdjustmentMoney(
     throw new TypeError(field + " must contain a readable MajikMoney currency.");
   }
 
-  const currency = currencyDescriptor.value;
+  const currency: unknown = currencyDescriptor.value;
   if (typeof currency !== "object" || currency === null) {
     throw new TypeError(field + " must contain a valid MajikMoney currency.");
   }
