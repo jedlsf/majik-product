@@ -118,7 +118,8 @@ function moneyCurrency(value: unknown): string | undefined {
       typeof code !== "string" ||
       code.length === 0 ||
       code.trim() !== code ||
-      !Object.prototype.hasOwnProperty.call(CURRENCIES, code)
+      !Object.prototype.hasOwnProperty.call(CURRENCIES, code) ||
+      CURRENCIES[code] !== currency
     ) return undefined;
     const amount = MajikMoney.prototype.toMinorString.call(value);
     if (typeof amount !== "string" || !/^-?\d+$/.test(amount)) return undefined;
