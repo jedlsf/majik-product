@@ -91,6 +91,7 @@ export function serializeProductMoney(value: MajikMoney, field: string): MajikPr
   if (
     typeof code !== "string" ||
     !Object.prototype.hasOwnProperty.call(CURRENCIES, code) ||
+    CURRENCIES[code] !== currency ||
     typeof amount !== "string" ||
     !/^(0|-?[1-9][0-9]*)$/.test(amount)
   ) {
