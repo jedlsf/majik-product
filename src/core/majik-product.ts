@@ -64,6 +64,7 @@ import {
   normalizeSupplyPlans
 } from "./planning/index.js";
 import { calculateMonthlyProjection } from "./finance/index.js";
+import { serializeProductMetadata } from "./serialization/index.js";
 import { validateProduct } from "./validation/product-validation.js";
 import {
   assertSafeProductDataGraph,
@@ -811,17 +812,28 @@ export class MajikProduct<
    */
   override toJSON(): MajikProductJSON<TType, TId, TAttributes> {
     this.assertValid();
-    const baseProjection = createSafeProductDataProjection(
-      this.toBaseJSON(),
-      "MajikProduct JSON"
-    );
-    if (!isPlainRecord(baseProjection)) {
+    const baseProjection = this.toBaseJSON();
+    const dto = {
+      schemaVersion: MAJIK_PRODUCT_SCHEMA_VERSION,
+      baseSchemaVersion: baseProjection.baseSchemaVersion,
+      __type: baseProjection.__type,
+      __object: baseProjection.__object,
+      id: baseProjection.id,
+      slug: baseProjection.slug,
+      name: baseProjection.name,
+      category: baseProjection.category,
+      type: baseProjection.type,
+      status: baseProjection.status,
+      timestamp: baseProjection.timestamp,
+      last_update: baseProjection.last_update,
+      metadata: serializeProductMetadata(this.metadata),
+      settings: cloneProductData(this.settings)
+    };
+    const safeProjection = createSafeProductDataProjection(dto, "MajikProduct JSON");
+    if (!isPlainRecord(safeProjection)) {
       throw new TypeError("MajikProduct JSON must produce a plain object.");
     }
 
-    return Object.freeze({
-      schemaVersion: MAJIK_PRODUCT_SCHEMA_VERSION,
-      ...baseProjection
-    }) as unknown as MajikProductJSON<TType, TId, TAttributes>;
+    return Object.freeze(safeProjection) as unknown as MajikProductJSON<TType, TId, TAttributes>;
   }
 }
