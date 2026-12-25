@@ -116,7 +116,7 @@ The Phase 1 contracts define:
 - **Attributes:** typed, bounded JSON-compatible data.
 - **Settings:** the built-in draft/active/archived/discontinued lifecycle and private/public/unlisted visibility values.
 
-Phase 1 defines and validates the product structures and atomic replacement methods. Phase 2 adds normalized quantity-tier selection, component line-cost aggregation, and on-demand unit profitability metrics. Phase 3 implements tracked inventory availability, backorder calculations, stock adjustments, reservations, releases, and fulfilment. Phase 4 adds chronological sales forecast and supply plan replacement, per-month upsert, and lookup operations. Financial projections remain a later phase.
+Phase 1 defines and validates the product structures and atomic replacement methods. Phase 2 adds normalized quantity-tier selection, component line-cost aggregation, and on-demand unit profitability metrics. Phase 3 implements tracked inventory availability, backorder calculations, stock adjustments, reservations, releases, and fulfilment. Phase 4 adds chronological sales forecast and supply plan replacement, per-month upsert, and lookup operations. Phase 5 adds uncached monthly financial projections and explicit scenario adjustments. Phase 6 adds the V1 money-aware product JSON envelope, safe parsing, and round-trip behavior.
 
 ## Phase 3 inventory
 
