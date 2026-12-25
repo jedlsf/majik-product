@@ -45,7 +45,10 @@ function assertExactRecord(
   }
 }
 
-function assertProductMetadataShape(metadata: ProductMetadata): void {
+function assertProductMetadataShape<
+  TType extends string,
+  TAttributes extends ProductAttributes
+>(metadata: ProductMetadata<TType, TAttributes>): void {
   assertExactRecord(
     metadata,
     "metadata",
