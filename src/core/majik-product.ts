@@ -29,6 +29,8 @@ import type {
   ProductCosting,
   ProductInventory,
   ProductMetadata,
+  ProductMonthlyProjection,
+  ProductMonthlyProjectionAdjustments,
   ProductPlanning,
   ProductPriceTier,
   ProductPricing,
@@ -60,6 +62,7 @@ import {
   normalizeSalesForecasts,
   normalizeSupplyPlans
 } from "./planning/index.js";
+import { calculateMonthlyProjection } from "./finance/index.js";
 import { validateProduct } from "./validation/product-validation.js";
 import {
   assertSafeProductDataGraph,
@@ -743,6 +746,51 @@ export class MajikProduct<
       (current) => current.month === canonicalMonth
     );
     return entry === undefined ? undefined : cloneProductData(entry);
+  }
+
+  /**
+   * Derive a monthly financial scenario from forecast, cost, and optional
+   * explicit adjustments. The result is an estimate and is never persisted.
+   */
+  getMonthlyProjection(
+    month: ProductMonth,
+    adjustments?: ProductMonthlyProjectionAdjustments
+  ): ProductMonthlyProjection {
+    this.assertValid();
+    const canonicalMonth = assertProductMonth(month);
+    const forecast = this.metadata.planning.salesForecasts.find(
+      (entry) => entry.month === canonicalMonth
+    );
+    const supplyPlan = this.metadata.planning.supplyPlans.find(
+      (entry) => entry.month === canonicalMonth
+    );
+
+    return calculateMonthlyProjection({
+      month: canonicalMonth,
+      forecast,
+      supplyPlan,
+      basePrice: this.metadata.pricing.basePrice,
+      unitCost: calculateUnitCost(
+        this.metadata.costing.components,
+        this.metadata.pricing.basePrice.currency.code
+      ),
+      ...(adjustments === undefined ? {} : { adjustments })
+    });
+  }
+
+  /** Project gross sales before discounts, returns, or allowances. */
+  getProjectedGrossRevenue(month: ProductMonth): MajikMoney {
+    return this.getMonthlyProjection(month).grossRevenue;
+  }
+
+  /** Project cost of goods sold from forecast units and current unit cost. */
+  getProjectedCOGS(month: ProductMonth): MajikMoney {
+    return this.getMonthlyProjection(month).projectedCOGS;
+  }
+
+  /** Project gross profit as net revenue less projected COGS. */
+  getProjectedGrossProfit(month: ProductMonth): MajikMoney {
+    return this.getMonthlyProjection(month).grossProfit;
   }
 
   /** Apply a typed, shallow product update using the MajikSKU-compatible update path. */
