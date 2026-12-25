@@ -1,6 +1,6 @@
 # MajikProduct API Reference
 
-This reference describes the merged Phase 0–3 foundation and the Phase 4 sales forecast/supply planning implementation in the current consolidated pull request. Financial projections and product-protocol parsing remain planned for later phases. The legacy 1.x API is unsupported.
+This reference describes the merged Phase 0–4 foundation and the Phase 5 financial-modelling implementation in the current consolidated pull request. Product-protocol parsing remains planned for Phase 6. The legacy 1.x API is unsupported.
 
 ## Package entry points
 
@@ -81,6 +81,10 @@ The runtime capability registry is not included in product metadata or the inher
 | `setSupplyPlan(entries)` | Replace the supply plan collection, preserving sales forecasts |
 | `setSupplyPlanEntry(entry)` | Insert or replace a supply plan for the same month |
 | `getSupplyPlan(month)` | Return a detached supply-plan entry or `undefined` |
+| `getMonthlyProjection(month, adjustments?)` | Derive an uncached monthly financial estimate |
+| `getProjectedGrossRevenue(month)` | Return forecast gross revenue as `MajikMoney` |
+| `getProjectedCOGS(month)` | Return projected cost of goods sold as `MajikMoney` |
+| `getProjectedGrossProfit(month)` | Return projected gross profit as `MajikMoney` |
 | `updateProduct(update)` | Apply a MajikSKU-compatible shallow update with validation and rollback |
 | `validateSelf()` | Combine inherited SKU validation and product-specific validation |
 | `assertValid()` | Inherited throwing validation entry point |
@@ -143,8 +147,10 @@ The factory never generates or finalizes IDs.
 - `ProductPlanning`: separate sales forecasts and supply plans, both keyed by branded canonical `ProductMonth` values.
 - `ProductSalesForecast`: expected units and optional blended average selling price.
 - `ProductSupplyPlan`: planned units for a calendar month.
+- `ProductMonthlyProjectionAdjustments`: optional non-negative MajikMoney amounts for discounts, returns, allowances, operating expenses, and taxes.
+- `ProductMonthlyProjection`: derived estimate containing monthly quantities, supply coverage, revenue, COGS, profit, margin, and adjustment totals.
 
-Phase 2 adds tier normalization and selection, cost-component CRUD, and derived unit cost/profit/margin/markup. Phase 3 adds inventory availability, backorder calculations, and validated stock transitions. Phase 4 adds monthly planning replacement, upsert, lookup, and chronological normalization. Finance projections remain deferred.
+Phase 2 adds tier normalization and selection, cost-component CRUD, and derived unit cost/profit/margin/markup. Phase 3 adds inventory availability, backorder calculations, and validated stock transitions. Phase 4 adds monthly planning replacement, upsert, lookup, and chronological normalization. Phase 5 adds monthly finance estimates and explicit modelling adjustments.
 
 ## Phase 2 pricing and costing
 
@@ -184,6 +190,34 @@ Phase 2 adds tier normalization and selection, cost-component CRUD, and derived 
 - Resource limits are enforced independently for sales forecasts and supply plans. Invalid replacements leave planning state and `last_update` unchanged.
 - An empty array clears the corresponding collection. Planning does not alter inventory, and supply plans are not interpreted as actual receipts.
 
+## Phase 5 financial modelling
+
+The following standalone calculators are exported from the focused and root public facades:
+
+- `calculateUnitProfit(unitPrice, unitCost): MajikMoney`
+- `calculateGrossMargin(unitPrice, unitCost): number`
+- `calculateMarkupRatio(unitPrice, unitCost): number`
+
+The class also exposes the derived `unitCost`, `unitProfit`, `grossMargin`, and `markupRatio` properties. These are calculated from current product state on each read.
+
+### Monthly projection methods
+
+- `getMonthlyProjection(month, adjustments?)` returns `ProductMonthlyProjection`, carrying `kind: "estimate"`.
+- `getProjectedGrossRevenue(month)`, `getProjectedCOGS(month)`, and `getProjectedGrossProfit(month)` return `MajikMoney` convenience results without scenario adjustments.
+
+### Projection rules
+
+- A forecast's expected units are multiplied by its blended `averageSellingPrice`; when absent, the product base price is used.
+- Monthly aggregate volume never invokes quantity-tier pricing. Tiers remain order-line quotes.
+- Projected COGS is current unit cost multiplied by expected units using MajikMoney arithmetic.
+- Discounts, returns, and allowances reduce gross revenue to net revenue. Gross profit is net revenue less projected COGS.
+- Operating expenses and explicit tax amounts are deducted from gross profit to calculate net profit. Taxes are supplied as amounts by the consuming application; no tax rate or compliance rule is inferred.
+- Every adjustment must be a non-negative `MajikMoney` amount in the product base currency. Plain numbers, negative amounts, mixed currencies, accessors, and unsupported adjustment keys are rejected.
+- Gross margin is a decimal ratio of gross profit to net revenue, or zero when net revenue is zero.
+- A month without a forecast has zero expected units and zero forecast-derived monetary totals in the product currency. Explicit adjustments, when supplied, remain separate scenario inputs.
+- `plannedUnits` and `supplyGapUnits` are `null` when the month has no supply-plan entry. Otherwise the gap is `max(0, expectedUnits - plannedUnits)`.
+- Monthly projections are recomputed from current state. They are not stored in product metadata and must not be treated as actual sales, stock movements, ledger entries, tax calculations, or accounting statements.
+
 ## Validation
 
 `MAJIK_PRODUCT_VALIDATION_CODES` exposes stable product-owned issue codes. Product validation:
@@ -212,7 +246,6 @@ Import from `@thezelijah/majik-product/utils` or the package root.
 
 ## Deferred phases
 
-- Phase 5: uncached financial projections and explicit adjustments.
 - Phase 6: versioned money-aware product JSON DTOs, parser, and round-trip behavior.
 
 See [Architecture](./ARCHITECTURE.md), [Protocol V1 target](./PROTOCOL.md), and the [approved implementation plan](./superpowers/plans/2026-12-25-majik-product-v2-rewrite.md).

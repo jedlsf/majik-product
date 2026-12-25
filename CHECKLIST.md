@@ -92,12 +92,14 @@ This checklist tracks the approved V2 rewrite. Do not mark work complete until t
 
 ## Finance
 
-- [ ] Monthly revenue does not treat aggregate units as one quantity-tier order.
-- [ ] Unit financial calculations use MajikMoney.
-- [ ] Monthly gross revenue, projected COGS, gross profit, and margin are calculated.
-- [ ] Net projections accept explicit modelling adjustments.
-- [ ] No derived finance cache is persisted.
-- [ ] Financial projections are not represented as actual ledger/accounting values.
+- [x] Monthly revenue does not treat aggregate units as one quantity-tier order.
+- [x] Unit financial calculations use MajikMoney.
+- [x] Monthly gross revenue, projected COGS, gross profit, and margin are calculated.
+- [x] Net projections accept explicit MajikMoney adjustments for discounts, returns, allowances, operating expenses, and taxes.
+- [x] Expected supply gaps are reported separately from monetary projection values.
+- [x] No derived finance cache is persisted; projections are recalculated from current product state.
+- [x] Financial projections are explicitly labelled estimates and are not actual ledger/accounting values.
+- [ ] Phase 5 focused runtime/type tests and full npm run check have been executed against installed dependencies.
 
 ## Protocol and serialization
 
