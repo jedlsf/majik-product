@@ -3,7 +3,7 @@ import { MajikMoney } from "@thezelijah/majik-money";
 import {
   parseProductMoneyJSON,
   serializeProductMoney
-} from "../../../src/core/serialization/index.js";
+} from "../../../../src/core/serialization/index.js";
 
 describe("MajikProduct Money JSON serialization", () => {
   it("projects supported MajikMoney instances into canonical V1 DTOs", () => {
