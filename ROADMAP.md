@@ -1,6 +1,6 @@
 # MajikProduct — Roadmap
 
-**Current state:** Phases 0–5 are merged. Phase 6 V1 product protocol and safe serialization are implemented in the current consolidated pull request; Phase 6 runtime/type test execution and the full check remain pending verification against lockfile-installed dependencies.
+**Current state:** Phases 0–6 are merged. Phase 7 package verification, documentation/security review, and release readiness are being consolidated in the current pull request. The configured checks must still be executed against the final branch tree before Phase 7 can exit.
 
 This roadmap tracks the V2 rewrite. It is organized by independently reviewable capabilities rather than legacy file boundaries.
 
@@ -109,7 +109,7 @@ This roadmap tracks the V2 rewrite. It is organized by independently reviewable 
 - [x] Add round-trip, malformed payload, currency, accessor, cycle, and resource-boundary runtime tests plus compile-time DTO/API tests.
 - [ ] Execute Phase 6 runtime/type tests and the full check sequence against lockfile-installed dependencies.
 
-**Status:** Phase 6 implementation is in the current consolidated pull request; verification remains pending.
+**Status:** Phase 6 implementation is merged in PR #8. Its tests remain part of the complete Phase 7 verification gate.
 
 **Exit criteria:** Every supported product field round-trips; invalid and unsupported input is rejected before object construction. Test execution remains pending.
 
@@ -117,16 +117,19 @@ This roadmap tracks the V2 rewrite. It is organized by independently reviewable 
 
 **Outcome:** A package that can be safely reviewed and prepared for a 2.0.0 release.
 
-- [ ] Verify root, focused, and utility export maps.
-- [ ] Build declarations and JavaScript.
-- [ ] Pack and smoke-test the published package shape.
-- [ ] Complete unit tests and type-level tests.
-- [ ] Run the full npm run check sequence.
-- [ ] Audit documentation and examples against actual signatures.
-- [ ] Audit resource limits and safe-data behavior.
-- [ ] Review the full diff for any, duplicate helpers, floating-point money arithmetic, stale APIs, and accidental legacy compatibility.
-- [ ] Conduct independent whole-branch review.
-- [ ] Prepare release notes and 2.0.0 publication only after approval.
+- [x] Add a packed-tarball smoke test for root, focused, and utility runtime imports and declaration resolution.
+- [x] Add a local Markdown link/path audit and include it in the full check script.
+- [x] Align package and lockfile license metadata with the included Apache-2.0 license.
+- [x] Add SECURITY.md with current data-safety boundaries and a 2.0.0 release-notes draft.
+- [ ] Execute the tarball smoke test and verify all three package entry points against built output.
+- [ ] Build declarations and JavaScript on the final branch tree.
+- [ ] Complete the full unit and type-level suites.
+- [ ] Run npm run check on the final branch tree.
+- [ ] Audit documentation examples against actual exported signatures.
+- [ ] Review resource limits and safe-data behavior against the final implementation.
+- [ ] Review the full diff for explicit any, duplicate helpers, floating-point money arithmetic, stale APIs, and accidental legacy compatibility.
+- [ ] Conduct an independent whole-branch code review.
+- [ ] Approve the release notes and 2.0.0 publication separately; publication remains outside this PR.
 
 **Exit criteria:** All checks pass on the final tree, docs match actual behavior, no compatibility code remains, and release artifacts are verified.
 
