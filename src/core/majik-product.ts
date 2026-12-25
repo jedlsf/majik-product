@@ -811,12 +811,15 @@ export class MajikProduct<
    * canonical DTOs before the result is returned.
    */
   override toJSON(): MajikProductJSON<TType, TId, TAttributes>;
-  override toJSON(): ReturnType<
-    MajikSKU<ProductMetadata<TType, TAttributes>, ProductSettings, TId>["toJSON"]
-  >;
+  /**
+   * Compatibility-only signature for the inherited MajikSKU method. Using
+   * never for metadata keeps this covariant without recursively instantiating
+   * MajikSKUDeepReadonly over caller-defined attribute graphs.
+   */
+  override toJSON(): MajikSKUBaseJSON<never, ProductSettings, TId>;
   override toJSON():
     | MajikProductJSON<TType, TId, TAttributes>
-    | ReturnType<MajikSKU<ProductMetadata<TType, TAttributes>, ProductSettings, TId>["toJSON"]> {
+    | MajikSKUBaseJSON<never, ProductSettings, TId> {
     this.assertValid();
     const baseProjection = this.toBaseJSON();
     const dto = {
